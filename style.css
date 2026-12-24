@@ -1,0 +1,60 @@
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#ffd5aa url(room.webp) center/cover no-repeat;overflow:hidden}
+main{position:relative;height:100dvh;width:min(100%,180dvh);margin:auto;touch-action:none;overflow:hidden}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:none;color:inherit}
+button:focus-visible{outline:4px solid #13778e;outline-offset:3px;border-radius:28px}
+img{display:block;width:100%;pointer-events:none}
+h1,b,#stars{font-family:ui-rounded,'Arial Rounded MT Bold','Trebuchet MS',sans-serif;font-weight:1000;text-align:center}
+h1{position:absolute;top:7%;width:100%;margin:0;font-size:min(10vw,11dvh);letter-spacing:-.055em;color:#d95026;-webkit-text-stroke:.095em #fff7dd;paint-order:stroke fill;filter:drop-shadow(0 .055em #a54432) drop-shadow(0 .09em .08em #7d382739);transform:rotate(-3deg)}
+small{font-size:.72em;color:#a24752}
+h1 span{color:#168d94}
+.pair{position:absolute;bottom:8%;width:100%;display:flex;align-items:end;justify-content:center;gap:3%}
+.pair button{width:min(44vw,53dvh);position:relative}
+.pair img,#hero img{filter:drop-shadow(0 .9vmin .5vmin #853f264d);transform-origin:bottom;animation:breathe 3s ease-in-out infinite alternate}
+.pair button+button img{animation-delay:-2s}
+b,#home,#again{background:#e55532;color:white;box-shadow:0 .12em #a33225,0 .22em .4em #78382a50,inset 0 .11em .2em #fffc;border:.09em solid #fff9db;border-radius:2em}
+b{display:inline-block;position:relative;font-size:min(6vw,4.7dvh);padding:.18em 1em .28em;margin-top:-.28em}
+.pair button+button b,#again{background:#158f96;box-shadow:0 .12em #126065,0 .22em .4em #78382a50,inset 0 .11em .2em #fffc}
+button:active b,#home:active,#again:active{transform:translateY(4px)}
+@media(hover:hover){.pair button:hover,.box:hover{scale:1.04}}
+#home,#again{position:absolute;width:max(48px,10vmin);aspect-ratio:1;z-index:5;font-size:max(30px,6vmin)}
+#home{left:max(4%,env(safe-area-inset-left));top:max(4%,env(safe-area-inset-top));background:#fff3cf;padding:.22em}
+#stars{position:absolute;top:max(4%,env(safe-area-inset-top));width:100%;font-size:8vmin;color:#be8055;pointer-events:none}
+#stars span{text-shadow:0 3px #ab5229;-webkit-text-stroke:2px #fff3d3;margin:0 .08em}
+#stars .won{color:#ffce16;display:inline-block;animation:pop .45s}
+#boxes{position:absolute;bottom:32%;width:100%;display:flex;justify-content:space-evenly}
+.box{width:31%;position:relative;filter:drop-shadow(0 1vmin .6vmin #703a274d);transform-origin:bottom}
+.box:before{content:'';position:absolute;inset:-45% 0 0}
+.front,.slot{position:absolute;inset:0}
+.front{clip-path:inset(33.5% 0 0)}
+.slot{bottom:66%;overflow:hidden;top:-130%;pointer-events:none}
+.slot img{position:absolute;width:72%;left:14%;bottom:0;transform:translateY(100%)}
+.hiding .slot img{animation:peek 2.5s ease-in-out infinite}
+.found .slot img{transform:translateY(43%);transition:transform .28s}
+#hero{position:absolute;bottom:2%;left:50%;translate:-50%;width:min(35vw,27dvh);cursor:grab;z-index:3}
+#hero.drag{cursor:grabbing;filter:drop-shadow(0 0 10px white)}
+#again{bottom:8%;left:50%;translate:-50%;animation:pop .45s;width:max(68px,15vmin);font-size:max(46px,10vmin)}
+@keyframes breathe{to{transform:scale(1.01,1.023)}}
+@keyframes peek{0%,100%{transform:translateY(82%)}40%,54%{transform:translateY(65%) rotate(-6deg)}70%{transform:translateY(90%)}}
+@keyframes pop{50%{scale:1.3}}
+@media(max-aspect-ratio:4/5){
+body{background-size:145% 100%}
+h1{top:12%;font-size:11.2vw}
+.pair{bottom:18%;gap:0}
+.pair button{width:50%}
+#boxes{bottom:28%;height:43%;display:block}
+.box{position:absolute;width:47%;bottom:0}
+.box:nth-child(2){bottom:55%;left:26.5%}
+.box:last-child{right:1%}
+#hero{width:min(42vw,22dvh)}
+#stars{font-size:10vw}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.hiding .slot img{transform:translateY(67%)}}
+@media(max-aspect-ratio:3/5){
+  h1{top:11%;font-size:17vw;line-height:1.04}
+  h1 span{display:block;margin-left:10%}
+  .pair{bottom:22%}
+}
+.box.found .slot img{width:63%;left:0;transform:translateY(45%) rotate(9deg)}
+.box.found .slot .friend{left:37%;transform:translateY(46%) rotate(-9deg)}
+.found:after{content:'♥';position:absolute;top:24%;left:50%;translate:-50%;font:bold min(6vw,7vh) sans-serif;color:#ef4661;-webkit-text-stroke:2px #fff3da;animation:pop .5s}
