@@ -1,48 +1,28 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#413073">
-<title>Машка и Силли</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100svh;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 43%,#9661db,#413073 76%);color:white;font-family:ui-rounded,'Arial Rounded MT Bold',sans-serif}
-h1{font-size:clamp(1.9rem,8vmin,6rem);letter-spacing:-.04em;text-shadow:0 .06em #301958;margin:.4em 0}
-p{font-size:clamp(1rem,3vmin,2rem);font-weight:bold;color:#ffefb5}
-button{border:none;background:none;width:min(78vw,65vh,460px);cursor:pointer;touch-action:manipulation}
-svg{display:block;width:100%;overflow:visible}
-#paw{transform:translateY(100px);transition:transform .28s}
-#lid{transform-origin:200px 130px;transition:transform .25s}
-button[aria-expanded=true] #paw{transform:translateY(-13px)}
-button[aria-expanded=true] #lid{transform:translate(-18px,-103px) rotate(-8deg)}
-button[aria-expanded=false] #lid{animation:wiggle 2.4s infinite}
-@keyframes wiggle{0%,76%,100%{rotate:0deg}84%{rotate:-3deg}92%{rotate:3deg}}
-@media(prefers-reduced-motion:reduce){#lid,#paw{animation:none!important;transition:none}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd5aa">
+<title>Машка и Силли · Прятки</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="192.png">
+<link rel="icon" href="192.png">
+<link rel="stylesheet" href="style.css">
 <main>
-<h1>Машка и Силли</h1>
-<button aria-label="Кто в коробке?" aria-expanded="false">
-<svg viewBox="0 0 400 340" aria-hidden="true">
-<defs>
-<linearGradient id="box" x2="0" y2="1"><stop stop-color="#ffda77"/><stop offset="1" stop-color="#ef8942"/></linearGradient>
-<g id="pad" fill="#ff83a0"><ellipse cx="0" cy="0" rx="28" ry="20"/><ellipse cx="-31" cy="-24" rx="10" ry="13"/><ellipse cx="31" cy="-24" rx="10" ry="13"/><ellipse cx="-12" cy="-38" rx="10" ry="13"/><ellipse cx="12" cy="-38" rx="10" ry="13"/></g>
-</defs>
-<ellipse cx="200" cy="304" rx="160" ry="22" fill="#29165566"/>
-<rect x="59" y="146" width="282" height="138" rx="18" fill="#924536"/>
-<g id="paw"><rect x="143" y="66" width="114" height="181" rx="57" fill="#fff3df"/><use href="#pad" x="200" y="127"/></g>
-<rect x="59" y="161" width="282" height="142" rx="16" fill="url(#box)"/>
-<path d="M182 161h36v54l-18-8-18 8Z" fill="#fff3b7"/>
-<g transform="translate(280 258) scale(.6) rotate(16)"><use href="#pad"/></g>
-<g id="lid"><rect x="46" y="127" width="308" height="51" rx="12" fill="#d66b31"/><rect x="46" y="121" width="308" height="48" rx="12" fill="#ffdc8a"/><path d="M182 121h36v48h-36z" fill="#fff3b7"/></g>
-</svg></button>
-<p aria-live="polite">Кто в коробке?</p>
+<section id="menu">
+<h1>Машка <small>и</small> <span>Силли</span></h1>
+<div class="pair">
+<button data-cat="mashka"><img src="mashka.webp" alt=""><b>Машка</b></button>
+<button data-cat="silly"><img src="silly.webp" alt=""><b>Силли</b></button>
+</div>
+</section>
+<section id="game" hidden>
+<button id="home" aria-label="Выбрать кота"><svg viewBox="0 0 32 32"><path fill="#90432f" d="M2 14L15 3Q16 2 17 3L30 14Q32 17 27 17V28H19V20H13V28H5V17Q0 17 2 14"/></svg></button>
+<div id="stars" aria-live="polite"></div>
+<div id="boxes"></div>
+<button id="hero"><img alt=""></button>
+<button id="again" aria-label="Ещё раз" hidden>↻</button>
+</section>
 </main>
-<script>
-const box=document.querySelector('button');
-box.onclick=()=>{
- const open=box.getAttribute('aria-expanded')==='false';
- box.setAttribute('aria-expanded',String(open));
- document.querySelector('p').textContent=open?'Мяу! Скоро здесь появится игра':'Кто в коробке?';
-};
-</script>
+<script src="game.js"></script>
 </html>
