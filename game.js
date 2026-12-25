@@ -38,7 +38,7 @@ document.querySelectorAll('[data-cat]').forEach(button=>button.onclick=()=>{
   hero.ariaLabel = names[player]
   $('menu').hidden = true
   $('game').hidden = false
-  round()
+  library()
 })
 function clearParty(){
   document.querySelectorAll(".friend,.spark").forEach(el=>el.remove())
@@ -47,12 +47,6 @@ function stop(){
   drag = null
   hero.style.transform = ''
   hero.classList.remove('drag')
-}
-$('home').onclick = ()=>{
-  clearParty()
-  stop()
-  $('game').hidden = true
-  $('menu').hidden = false
 }
 again.onclick = ()=>{
   if(score===3) score = 0
@@ -79,7 +73,9 @@ function check(i){
   paint()
   hero.hidden = true
   again.hidden = false
-  if(score===3){
+  if(score===3){badge();party()}
+}
+function party(){
     for(let n=0;n<18;n++){
       const star = document.createElement('div')
       star.className = "spark"
@@ -90,7 +86,7 @@ function check(i){
         star.animate({transform:['translateY(0)','translateY(125dvh) rotate(360deg)']},1100+Math.random()*1200).onfinish=()=>star.remove()
       }
     }
-  }
+
 }
 hero.onpointerdown = e=>{
   if(drag || busy) return
