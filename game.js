@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id)
 const hero = $('hero'), again = $('again')
 const names = {mashka:'Машка', silly:'Силли'}
 const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-let target = -1, player, score, drag, busy = false
+let target = -1, player, drag, busy = false
 const boxes = ['Сердечко','Звезда','Рыбка'].map((label,i)=>{
   const box = document.createElement('button')
   box.className = 'box'
@@ -12,29 +12,9 @@ const boxes = ['Сердечко','Звезда','Рыбка'].map((label,i)=>{
   $('boxes').append(box)
   return box
 })
-function paint(){
-  $('stars').innerHTML = [0,1,2].map(i=>'<span class="'+(i<score?'won':'')+'">★</span>').join('')
-  $('stars').ariaLabel = 'Звёзды '+score+' из 3'
-  try { localStorage.setItem('stars-'+player,score) } catch {}
-}
-function round(){
-  clearParty()
-  busy = false
-  again.hidden = true
-  hero.hidden = false
-  const other = player==='silly'?'mashka':'silly'
-  target = target<0 ? Math.floor(Math.random()*3) : (target+1+Math.floor(Math.random()*2))%3
-  boxes.forEach((box,i)=>{
-    box.className = i===target?'box hiding':'box'
-    box.querySelector('.slot img').src = other+'.webp'
-  })
-  paint()
-}
 document.querySelectorAll('[data-cat]').forEach(button=>button.onclick=()=>{
   player = button.dataset.cat
-  score = 0
-  try { score = Number(localStorage.getItem('stars-'+player))%3 || 0 } catch {}
-  hero.firstChild.src = player+'.webp'
+  hero.firstChild.src = art(player)
   hero.ariaLabel = names[player]
   $('menu').hidden = true
   $('game').hidden = false
@@ -48,32 +28,8 @@ function stop(){
   hero.style.transform = ''
   hero.classList.remove('drag')
 }
-again.onclick = ()=>{
-  if(score===3) score = 0
-  round()
-}
 function move(el,frames,time){
   if(motion) el.animate(frames,{duration:time,easing:'ease-in-out'})
-}
-function check(i){
-  if(busy || drag) return
-  const box = boxes[i]
-  if(i!==target){
-    move(box,{rotate:['0deg','-9deg','8deg','-5deg','0deg']},430)
-    move(boxes[target],{translate:['0','0 -12%','0']},550)
-    return
-  }
-  busy = true
-  box.className = 'box found'
-  const friend = hero.firstChild.cloneNode()
-  friend.className = "friend"
-  box.querySelector(".slot").append(friend)
-  move(box,{translate:['0','0 -9%','0'],rotate:['0deg','5deg','-4deg','0deg']},460)
-  score++
-  paint()
-  hero.hidden = true
-  again.hidden = false
-  if(score===3){badge();party()}
 }
 function party(){
     for(let n=0;n<18;n++){
@@ -117,3 +73,59 @@ hero.onclick = e=>{if(!e.detail) hint()}
 hero.onpointercancel = stop
 window.addEventListener('resize',stop)
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn)
+function round(){
+  busy=true
+  hero.hidden=false
+  document.querySelectorAll('.friend').forEach(el=>el.remove())
+  target=Math.floor(Math.random()*3)
+  boxes.forEach((box,i)=>{
+    box.className='box'
+    box.style.transform=''
+    box.style.transition=''
+    box.querySelector('.slot img').src=art(other)
+  })
+  const chosen=boxes[target]
+  chosen.classList.add('showCat')
+  const slots=boxes.map(el=>el.getBoundingClientRect())
+  const order=[0,1,2]
+  function shuffle(n){
+    chosen.classList.remove('showCat')
+    if(!n||!motion){
+      busy=false
+      if(!level||!motion)chosen.classList.add('hiding')
+      return
+    }
+    const j=(target+1+Math.floor(Math.random()*2))%3
+    ;[order[j],order[target]]=[order[target],order[j]]
+    boxes.forEach((box,i)=>{
+      const a=slots[i],b=slots[order[i]]
+      box.style.transition='transform .62s ease-in-out'
+      box.style.transform='translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px)'
+    })
+    later(()=>shuffle(n-1),750)
+  }
+  later(()=>shuffle(level),1250)
+}
+function check(i){
+  if(busy||drag||locked)return
+  busy=true
+  const box=boxes[i]
+  if(i!==target){
+    box.querySelector('.slot img').src=src('prop'+Math.floor(rand(0,4)))
+    box.classList.add('showCat')
+    react(1)
+    hint()
+    later(()=>{box.classList.remove('showCat');busy=false},880)
+    return
+  }
+  box.className='box found'
+  const friend=hero.firstChild.cloneNode()
+  friend.src=art(player,0);box.querySelector('.slot img').src=art(other,0)
+  friend.className='friend'
+  box.querySelector('.slot').append(friend)
+  hero.hidden=true
+  if(!hit())later(round,1150)
+}
+window.addEventListener('resize',()=>{
+  if(typeof mode!=='undefined'&&mode===2&&!locked)start(mode,level)
+})

@@ -12,7 +12,7 @@ const games=[
   ['Лови рыбку!','kitchen','food0',catchFood,''],
   ['Где хвост?','bed','tail',tail,'']
 ]
-let mode,cat,other,points,session,frame
+let mode,cat,other,session,frame
 const pct=n=>n+'%'
 const rand=(a,b)=>a+Math.random()*(b-a)
 const src=name=>name+'.webp'
@@ -24,7 +24,7 @@ function reset(){
   clearParty()
   stop()
   stage.replaceChildren()
-  stage.className=''
+  stage.className=''; stage.inert=false; stage.onclick=null; stage.style.pointerEvents=''; document.querySelectorAll('.mood,.prize').forEach(el=>el.remove())
   for(const id of ['boxes','hero','again','stars','library','stage']) $(id).hidden=true
   document.body.style.backgroundImage=''
   $('game').hidden=false
@@ -39,8 +39,8 @@ function library(){
   shelf.hidden=false
   shelf.innerHTML=games.map(([name,bg,art,fn,icon],i)=>{
     const file=art==='cat'?player:art==='tail'?art+(1-cat):['run','leap','smile'].includes(art)?art+cat:art
-    let medal=''
-    try{if(localStorage.getItem('win-'+player+i)) medal='⭐'}catch{}
+    let medal='★'.repeat(saved(i))
+    try{if(!medal&&localStorage.getItem('win-'+player+i)) medal='★★★'}catch{}
     return '<button style="background-image:url('+src(bg)+')" data-game="'+i+'"><img src="'+src(file)+'" alt=""><i>'+icon+'</i><em>'+medal+'</em><b>'+name+'</b></button>'
   }).join('')
   shelf.querySelectorAll('button').forEach(el=>el.onclick=()=>start(+el.dataset.game))
@@ -54,36 +54,96 @@ $('home').onclick=()=>{
   $('game').hidden=true
   $('menu').hidden=false
 }
-function start(i){
+let level, hits, goal, locked, mood, moodTimeout
+function saved(i){
+  try{return [1,2].includes(+localStorage.getItem('round-'+player+i))?+localStorage.getItem('round-'+player+i):0}catch{return 0}
+}
+function start(i,step=saved(i)){
   reset()
   mode=i
-  points=0
+  level=step
+  locked=false
+  hits=0
+  goal=1
   $('stars').hidden=false
+  mood=make('img','mood',88,10,'',$('game'))
+  mood.alt=''
+  react(2)
   const [,bg,,play]=games[i]
-  if(!play){
-    $('boxes').hidden=false
-    try{score=Number(localStorage.getItem('stars-'+player))%3||0}catch{score=0}
-    return round()
-  }
-  document.body.style.backgroundImage='url('+src(bg)+')'
+  document.body.style.backgroundImage='url("'+scenery(bg)+'")'
   stage.hidden=false
-  progress(0)
-  play()
+  meter()
+  if(play)play()
+  else{
+    $('boxes').hidden=false
+    stage.style.pointerEvents='none'
+    goal=3+level
+    round()
+  }
 }
-function badge(){
-  try{localStorage.setItem('win-'+player+mode,'1')}catch{}
+function react(kind){
+  if(kind!==2&&mode!==2&&motion){
+    const word=make('div','comic',79,23,kind===1?['Ой!','Упс!','Мя?!'][Math.floor(rand(0,3))]:['Мур-р!','Мяу!','Ура!'][Math.floor(rand(0,3))])
+    word.previousElementSibling?.classList.contains('comic')&&word.previousElementSibling.remove()
+    setTimeout(()=>word.remove(),960)
+  }
+  for(const el of document.querySelectorAll('.art[data-file],#hero img')){
+    const file=el.dataset.file||player
+    if([player,'run'+cat,'smile'+cat].includes(file))el.src=art(file,kind)
+  }
+  clearTimeout(moodTimeout)
+  mood.src=src('face'+(cat*3+kind))
+  move(mood,{scale:[.85,1.22,1],rotate:kind===1?['0deg','-15deg','12deg','0deg']:['0deg','6deg','0deg']},480)
+  if(kind!==2)moodTimeout=setTimeout(()=>{if(!locked&&mode!==-1)react(2)},1450)
 }
-function progress(n=points+1){
-  if(points===3)return
-  points=n
-  $('stars').innerHTML=[1,2,3].map(i=>'<span class="'+(i<=n?'won':'')+'">★</span>').join('')
-  $('stars').ariaLabel='Звёзды '+n+' из 3'
-  if(n===3){badge();party();replay()}
+function meter(){
+  $('stars').innerHTML=[1,2,3].map(i=>'<span class="'+(i<=level?'won':'')+'">★</span>').join('')+
+    '<div class="track"><div style="width:'+pct(Math.min(100,hits*100/goal))+'"></div></div>'
+  $('stars').ariaLabel='Звёзды '+level+' из 3. Выполнено '+hits+' из '+goal
 }
-function replay(){
-  const el=make('button','replay',90,12,'↻')
-  el.ariaLabel='Сначала'
-  el.onclick=()=>start(mode)
+function hit(){
+  if(locked)return true
+  hits++
+  react(0)
+  meter()
+  if(hits>=goal){finish();return true}
+  return false
+}
+function finish(win=true){
+  if(locked)return
+  locked=busy=true
+  session.abort();session=new AbortController()
+  cancelAnimationFrame(frame)
+  stage.inert=true
+  react(win?0:1)
+  if(win){
+    level++
+    hits=0
+    meter()
+    try{
+      localStorage.setItem('round-'+player+mode,level%3)
+      if(level===3)localStorage.setItem('win-'+player+mode,'1')
+    }catch{}
+    party()
+  }
+  const prize=make('div','prize',50,50,'',$('game'))
+  const face=make('img','',0,0,'',prize)
+  face.src=mood.src
+  face.alt=win?'Ура!':'Попробуем ещё раз?'
+  const ribbon=make('div','ribbon',0,0,win?'★'.repeat(level):'↻',prize)
+  if(win&&level<3){
+    later(()=>start(mode,level),1900)
+  }else{
+    prize.classList.add('final')
+    ribbon.hidden=!win
+    const button=make('button','action',0,0,'↻',prize)
+    button.ariaLabel=win?'Играть сначала':'Повторить заезд'
+    button.onclick=()=>start(mode,level%3)
+    if(win&&[3,4,7].includes(mode)){
+      stage.inert=false
+      prize.classList.add('mini')
+    }
+  }
 }
 function make(tag,cls,x,y,content='',parent=stage){
   const el=document.createElement(tag)
@@ -96,7 +156,7 @@ function make(tag,cls,x,y,content='',parent=stage){
 function at(el,x,y){el.style.left=pct(x);el.style.top=pct(y)}
 function picture(file,x,y,size,parent=stage){
   const el=make('img','art',x,y,'',parent)
-  el.src=src(file)
+  el.dataset.file=file; el.src=art(file)
   el.alt=''
   el.style.width=size
   return el
@@ -106,13 +166,15 @@ function toy(file,x,y,size,label){
   el.ariaLabel=label
   el.style.width=size
   el.append(new Image())
-  el.firstChild.src=src(file)
+  el.firstChild.src=art(file)
   el.firstChild.alt=''
   return el
 }
 function later(fn,ms){
-  const id=setTimeout(fn,ms)
-  session.signal.addEventListener('abort',()=>clearTimeout(id),{once:true})
+  const signal=session.signal
+  const id=setTimeout(()=>{signal.removeEventListener('abort',cancel);fn()},ms)
+  const cancel=()=>clearTimeout(id)
+  signal.addEventListener('abort',cancel,{once:true})
 }
 function burst(x,y,mark='✨'){
   const el=make('span','burst',x,y,mark)
@@ -145,85 +207,6 @@ function pounce(x,y){
   move(jumper,{transform:['translateY(32vh)','translateY(-4vh)','translateY(0)']},370)
   later(()=>jumper.remove(),640)
 }
-function feet(){
-  const sheet=make('div','sheet',50,25)
-  let pair=[]
-  function peek(){
-    pair.forEach(el=>el.remove())
-    const x=rand(25,75)
-    pair=(points===1||Math.random()<.35?[-1,1]:[0]).map(side=>{
-      const pos=x+side*11
-      const foot=toy('sock',pos,54,'min(24vw,22vh)','Поймать пятку')
-      if(side===-1)foot.style.scale='-1 1'
-      foot.classList.add('wiggle')
-      foot.onclick=()=>{
-        foot.remove()
-        pair=pair.filter(f=>f!==foot)
-        burst(pos,57,'💗')
-        pounce(pos,67)
-        if(pair.length)return
-        progress()
-        if(points<3)later(peek,750)
-      }
-      return foot
-    })
-    move(sheet,{translate:['-50% -50%','-50% -53%','-50% -50%']},400)
-  }
-  picture(player,50,87,'min(35vw,23vh)')
-  peek()
-}
-function tail(){
-  let turn=0
-  const plume=toy('tail'+(1-cat),50,50,'min(36vw,30vh)','Поймать хвост')
-  plume.classList.add('plume')
-  picture(player,50,86,'min(34vw,23vh)')
-  function hop(){
-    const x=rand(20,80),y=rand(38,63)
-    const id=++turn
-    at(plume,x,y)
-    plume.onclick=()=>{
-      plume.hidden=true
-      pounce(x,y)
-      burst(x,y)
-      progress()
-      if(points<3)later(()=>{plume.hidden=false;hop()},700)
-      else picture(other,x,y,'min(42vw,37vh)')
-    }
-    later(()=>{if(!plume.hidden&&turn===id)hop()},2600)
-  }
-  // One timer moves the tail, even after a catch.
-  hop()
-}
-function steal(){
-  const guard=picture(other,50,39,'min(46vw,36vh)')
-  const sign=make('span','sign',75,35)
-  const thief=picture(player,18,84,'min(32vw,26vh)')
-  let looking=false
-  function turn(){
-    if(points===3)return
-    looking=!looking
-    guard.style.transform=looking?'':'translateY(75%) rotate(35deg)'
-    guard.style.opacity=looking?1:0
-    sign.textContent=looking?'👀':'💤'
-    later(turn,looking?1600:3100)
-  }
-  turn()
-  for(let i=0;i<3;i++){
-    const food=toy('food'+(i%2),28+i*22,68,'min(22vw,21vh)','Стащить кусочек')
-    food.onclick=()=>{
-      if(looking){
-        burst(50,35,'🙀')
-        move(guard,{rotate:['0deg','-10deg','10deg','0deg']},400)
-        return
-      }
-      food.disabled=true
-      at(food,18,84)
-      later(()=>food.remove(),320)
-      move(thief,{scale:[1,1.14,1]},400)
-      progress()
-    }
-  }
-}
 function loop(fn){
   let prev
   function tick(t){
@@ -233,82 +216,12 @@ function loop(fn){
   }
   frame=requestAnimationFrame(tick)
 }
-function catchFood(){
-  const catcher=picture(player,50,84,'min(32vw,29vh)')
-  const bite=toy('food0',30,20,'min(25vw,19vh)','Поймать')
-  let x=30,y=20,cx=50
-  swipe(stage,(a,b)=>{
-    if(points<3){cx=Math.max(12,Math.min(88,a));at(catcher,cx,84)}
-  })
-  function caught(){
-    if(points===3)return
-    burst(x,y,'💛')
-    progress()
-    if(points===3)bite.remove()
-    x=rand(15,85);y=16
-    bite.firstChild.src=src('food'+points%2)
-  }
-  bite.onclick=caught
-  loop(dt=>{
-    if(points===3)return false
-    y+=dt*(18+points*3)
-    if(y>69&&Math.abs(cx-x)<16)caught()
-    if(y>94){x=rand(15,85);y=15}
-    at(bite,x,y)
-  })
-}
-function race(){
-  const me=picture('run'+cat,16,68,'min(29vw,30vh)')
-  const rival=picture('run'+(1-cat),16,42,'min(29vw,30vh)')
-  const flag=make('div','flag',91,53,'🏁')
-  const paw=make('button','action',50,88,'🐾')
-  paw.ariaLabel='Бежать и прыгать'
-  const ball=make('span','ball',98,72,'🧶')
-  let a=0,b=0,t=0,jump=0,dist=24,room=0
-  function go(){
-    if(jump<=.35)jump=.82
-    if(t)return
-    loop(dt=>{
-      t+=dt
-      jump=Math.max(0,jump-dt)
-      a+=dt*(jump>0?10:6)
-      b+=dt*8.15
-      const spot=16+64*a/100
-      at(me,spot,68-15*Math.sin(jump/.82*Math.PI))
-      at(rival,16+64*b/100,42)
-      const extended=Math.floor(t*6)%2 || jump>.5
-      me.src=src((extended?'run':'leap')+cat)
-      rival.src=src((extended?'leap':'run')+(1-cat))
-      at(ball,spot+(dist-a)*3,72)
-      if(a>=dist){
-        if(jump<.09){a-=3;burst(spot,63,'💫')}
-        else burst(spot,60)
-        dist+=27
-      }
-      if(a>33*(room+1)&&room<2){
-        document.body.style.backgroundImage='url('+src(['kitchen','bed'][room++])+')'
-      }
-      if(Math.max(a,b)>=100){
-        ball.remove();paw.remove();flag.remove()
-        const won=a>=b
-        at(me,won?73:30,66)
-        at(rival,won?30:73,42)
-        make('span','sign',73,won?48:24,'👑')
-        progress(won?3:1)
-        if(!won)replay()
-        return false
-      }
-    })
-  }
-  stage.onclick=go
-  session.signal.onabort=()=>stage.onclick=null
-}
 function bar(items,choose){
   const row=make('div','bar',50,89)
   items.forEach((v,i)=>{
     const chip=make('button','chip',0,0,v.startsWith('#')?'':v,row)
     if(v.startsWith('#'))chip.style.background=v
-    chip.ariaLabel=['Грязь','Малина','Море','Солнце','Губка'][i]||v
+    chip.ariaLabel=(mode===6?['Губка','Душ','Полотенце']:['Грязь','Малина','Море','Солнце','Губка'])[i]||v
     chip.onclick=()=>{
       row.querySelectorAll('button').forEach(b=>b.classList.toggle('picked',chip===b))
       choose(i)
@@ -321,15 +234,252 @@ function canvas(){
   sheet.width=1440;sheet.height=1100
   return sheet.getContext('2d')
 }
+function model(file){
+  const wrap=make('div','model',50,50)
+  picture(file,50,50,'100%',wrap)
+  return wrap
+}
+function race(){
+  stage.className='racing'
+  const me=picture('run'+cat,17,69,'min(30vw,31vh)')
+  const rival=picture('run'+(1-cat),17,40,'min(28vw,28vh)')
+  const paw=make('button','action',50,89,'🐾')
+  paw.ariaLabel='Прыжок'
+  const hurdle=picture('prop0',95,72,'min(14vw,13vh)')
+  const flag=make('span','flag',94,54,'🏁')
+  const road=make('div','road',50,76)
+  let t=0,jump=0,cool=0,started=false,lead=0,next=2.4,index=0
+  const duration=22+level*5
+  const speed=34+level*9
+  goal=duration
+  const warning=make('div','warning',50,22,'🐾 ↑')
+  function go(){
+    if(locked)return
+    if(cool<=0){jump=.86;cool=1.14}
+    if(started)return
+    started=true;warning.remove()
+    loop(dt=>{
+      t+=dt
+      cool=Math.max(0,cool-dt)
+      jump=Math.max(0,jump-dt)
+      paw.style.opacity=cool>0?.55:1
+      const lift=Math.sin(jump/.86*Math.PI)
+      const x=17+t/duration*61
+      const leadX=x+lead
+      const remain=next-t
+      at(me,leadX,69-20*lift)
+      at(rival,x,40+1.4*Math.sin(t*21))
+      at(hurdle,leadX+speed*remain,72)
+      hurdle.hidden=next>duration
+      road.style.backgroundPositionX=(-t*140)+'px'
+      paw.classList.toggle('ready',remain<.69&&remain>.16)
+      if(remain<=0){
+        const good=lift>.28
+        react(good?0:1)
+        burst(leadX,60,good?'✨':'💫')
+        lead=Math.max(-11,Math.min(10,lead+(good?3.5:-[2,3,4][level])))
+        if(!good)move(me,{rotate:['0deg','-24deg','12deg','0deg']},480)
+        next+=rand(2.3,3.8)-level*.18
+        hurdle.src=src(['prop0','prop1','prop3','box0'][++index%4])
+        document.body.style.backgroundImage='url("'+scenery(['room','kitchen','bed'][Math.floor(t/duration*3)%3])+'")'
+      }
+      if(Math.floor(t)!==hits){hits=Math.floor(t);meter()}
+      if(t>=duration){
+        flag.remove()
+        burst(lead>0?leadX:x,lead>0?54:26,'👑')
+        finish(lead>0)
+        return false
+      }
+    })
+  }
+  stage.onclick=go
+}
+function feet(){hunt(true)}
+function tail(){hunt(false)}
+function hunt(socks){
+  goal=6+level*2
+  if(socks)make('div','sheet',50,25).style.backgroundImage='url("'+scenery('bed')+'")'
+  const hunter=picture(player,50,87,'min(33vw,22vh)')
+  let serial=0,failures=0
+  function peek(){
+    const turn=++serial
+    const choices=[17,50,83].sort(()=>Math.random()-.5)
+    let left=socks&&level>0&&hits%3===1?2:1
+    const total=Math.min(3,left+level)
+    const group=[]
+    function clear(){
+      serial++
+      group.forEach(e=>e.remove())
+    }
+    for(let i=0;i<total;i++){
+      const x=choices[i],y=socks?54:rand(34,63)
+      const right=i<left
+      const file=right?(socks?'sock':'tail'+(1-cat)):['prop1','prop3','prop0'][i%3]
+      const obj=toy(file,x,y,right&&socks?'min(26vw,22vh)':'min(29vw,25vh)',right?(socks?'Пятка':'Хвост'):'Игрушка')
+      group.push(obj)
+      if(right)obj.classList.add(socks?'wiggle':'plume')
+      else obj.classList.add('decoy')
+      if(x>65)obj.style.scale='-1 1'
+      obj.onclick=()=>{
+        if(turn!==serial||locked)return
+        if(!right){
+          react(1);burst(x,y,'💫')
+          obj.remove()
+          return
+        }
+        obj.remove()
+        pounce(x,y+9)
+        at(hunter,x,87)
+        burst(x,y,'💗')
+        failures=0
+        if(--left>0)return
+        clear()
+        if(!hit())later(peek,680)
+      }
+    }
+    later(()=>{
+      if(turn!==serial)return
+      clear()
+      failures++
+      react(1)
+      later(peek,350)
+    },(motion?3300-level*730:6000)+Math.min(failures,3)*600)
+  }
+  peek()
+}
+function orderCard(){
+  const card=picture('food0',18,30,'min(20vw,17vh)')
+  card.classList.add('order')
+  return card
+}
+function steal(){
+  const guard=picture(other,50,39,'min(46vw,36vh)')
+  const sign=make('span','sign',77,35)
+  const thief=picture(player,16,85,'min(29vw,26vh)')
+  const card=orderCard()
+  let looking=false,wanted=0,foods=[],remaining=0
+  goal=6+level*2
+  function turn(){
+    if(locked)return
+    looking=!looking
+    guard.style.transform=looking?'':'translateY(60%) rotate(25deg)'
+    guard.style.opacity=looking?1:0
+    sign.textContent=looking?'👀':'💤'
+    const time=looking?rand(1350,2350):rand(2900,3800)-level*440
+    if(!looking)later(()=>sign.textContent='⏳',time-680)
+    later(turn,time)
+  }
+  function fill(){
+    foods.forEach(el=>el.remove())
+    foods=[]
+    const count=3+level
+    const offset=Math.floor(rand(0,2))
+    remaining=count
+    for(let i=0;i<count;i++){
+      const kind=(offset+i)%2
+      const x=12+76*i/(count-1)
+      const food=toy('food'+kind,x,64+i%2*9,'min(19vw,20vh)',kind?'Креветка':'Рыбка')
+      foods.push(food)
+      food.onclick=()=>{
+        if(locked)return
+        if(looking||kind!==wanted){
+          react(1)
+          move(guard,{rotate:['0deg','-12deg','10deg','0deg']},520)
+          burst(x,62,'💫')
+          if(looking&&hits>0){hits--;meter()}
+          return
+        }
+        food.disabled=true
+        at(food,16,84)
+        later(()=>food.remove(),320)
+        move(thief,{scale:[1,1.14,1]},400)
+        if(hit())return
+        if(--remaining===0)later(fill,680)
+        else request()
+      }
+    }
+    request()
+  }
+  function request(){
+    const available=foods.filter(el=>!el.disabled)
+    const pick=available[Math.floor(rand(0,available.length))]
+    wanted=Number(pick.firstChild.src.includes('food1'))
+    card.src=src('food'+wanted)
+    move(card,{scale:[.75,1.2,1]},360)
+  }
+  turn()
+  fill()
+}
+function catchFood(){
+  goal=7+level*2
+  const catcher=picture(player,50,85,'min(33vw,28vh)')
+  const card=orderCard()
+  at(card,13,28)
+  let cx=50,elapsed=0,items=[],wanted=0
+  const arrow=make('div','warning',50,62,'↔')
+  swipe(stage,x=>{arrow.remove();cx=Math.max(10,Math.min(90,x));at(catcher,cx,85)})
+  function spawn(){
+    const x=rand(20,83)
+    const kind=items.some(o=>o.kind===wanted)?1-wanted:wanted
+    const el=picture('food'+kind,x,13,'min(19vw,16vh)')
+    el.classList.add('fall')
+    items.push({el,x,kind,y:13,phase:rand(0,6)})
+  }
+  loop(dt=>{
+    elapsed-=dt
+    if(elapsed<=0){spawn();elapsed=1.7-level*.32}
+    for(const o of items){
+      o.y+=dt*(22+level*6)
+      const x=o.x+level*5*Math.sin(o.phase+o.y/15)
+      at(o.el,x,o.y)
+      if(o.y>71&&Math.abs(cx-x)<13){
+        o.el.remove()
+        o.y=110
+        if(o.kind===wanted){
+          burst(x,70,'💛')
+          move(catcher,{transform:['translateY(0)','translateY(-5vh)','translateY(0)']},400)
+          if(hit())return false
+          wanted=level?Math.floor(rand(0,2)):0
+          card.src=src('food'+wanted)
+        }else{react(1);burst(x,70,'💫')}
+      }else if(o.y>98)o.el.remove()
+    }
+    items=items.filter(o=>o.y<=98)
+  })
+}
 function draw(){
   stage.className='floor'
-  const ctx=canvas(), kitten=picture(player,50,68,'min(21vw,19vh)')
+  const ctx=canvas(), kitten=picture(player,50,73,'min(20vw,18vh)')
   const inks=['#74412d','#d73365','#147eaa','#f9b020','🧽']
-  let ink=0,lastX,lastY,count=0
-  bar(inks,i=>ink=i).firstChild.click()
+  let ink=0,lastX,lastY
+  const row=bar(inks,i=>ink=i)
+  row.firstChild.click()
+  // Trace the suggested shapes with colour-matched prints.
+  const paths=[
+    [[26,44],[31,34],[42,34],[50,41],[58,34],[69,34],[74,44],[69,53],[60,60],[50,68],[40,60],[31,53]],
+    [[16,49],[30,40],[44,34],[59,36],[72,45],[83,35],[83,61],[72,51],[59,60],[44,63],[30,57],[36,45],[54,48],[55,55]],
+    Array.from({length:20},(_,i)=>{const a=i*Math.PI/10,r=i%4===0?32:i%2?24:16;return [50+r*Math.sin(a),49-r*.82*Math.cos(a)]})
+  ]
+  const path=paths[level]
+  goal=path.length
+  const markers=path.map(([x,y],i)=>{
+    const dot=make('div','guide',x,y,'🐾')
+    const color=level?Math.floor(i/4)%4:0
+    dot.style.background=inks[color]
+    dot.dataset.color=color
+    return dot
+  })
+  function cue(){
+    const next=markers.find(m=>!m.hidden)
+    if(next){
+      next.classList.add('pulse')
+      row.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('suggest',i===+next.dataset.color))
+    }
+  }
+  cue()
   swipe(ctx.canvas,(x,y,last)=>{
     const a=x*14.4,b=y*11
-    if(last&&Math.hypot(a-lastX,b-lastY)<(ink===4?20:70))return
+    if(last&&Math.hypot(a-lastX,b-lastY)<(ink===4?15:36))return
     ctx.save()
     ctx.translate(a,b)
     ctx.scale(1,ctx.canvas.clientWidth/ctx.canvas.clientHeight*1100/1440)
@@ -342,50 +492,88 @@ function draw(){
       for(const [u,v,r] of [[0,10,19],[-24,-6,8],[-10,-21,9],[10,-21,9],[24,-6,8]]){
         ctx.beginPath();ctx.arc(u,v,r,0,7);ctx.fill()
       }
-      if(++count%6===0)progress()
+      markers.forEach((dot,i)=>{
+        if(dot.hidden||Math.hypot(path[i][0]-x,path[i][1]-y)>5)return
+        if(ink!==+dot.dataset.color){
+          row.children[dot.dataset.color].classList.add('suggest')
+          return
+        }
+        dot.hidden=true
+        burst(x,y)
+        hit()
+        cue()
+      })
     }
     ctx.restore()
-    at(kitten,x,Math.max(12,y-11))
+    at(kitten,x,Math.max(14,y-12))
     lastX=a;lastY=b
   })
 }
 function scratch(){
   const ctx=canvas()
-  const kitten=picture(player,50,83,'min(38vw,29vh)')
-  let n=0
-  swipe(ctx.canvas,(x,y,last)=>{
-    if(y<18||y>78)return
-    const a=x*14.4,b=y*11
-    ctx.lineCap='round'
-    for(const d of [-30,0,30]){
-      ctx.beginPath()
-      ctx.moveTo(a+d,b)
-      ctx.quadraticCurveTo(a+d-22,b+55,a+d-15,b+97)
-      ctx.strokeStyle='#113845';ctx.lineWidth=11;ctx.stroke()
-      ctx.strokeStyle='#ffe2ab';ctx.lineWidth=5;ctx.stroke()
+  const kitten=picture(player,50,83,'min(33vw,26vh)')
+  goal=5+level*2
+  let x,y,strokes=0,previous=0
+  const mouse=picture('prop1',50,50,'min(24vw,22vh)')
+  mouse.classList.add('mouse')
+  function scurry(){
+    x=rand(16,84);y=rand(30,63)
+    at(mouse,x,y)
+    mouse.style.scale=x>50?'1':'-1 1'
+    strokes=0
+    previous=0
+  }
+  scurry()
+  const arrow=make('div','warning',50,22,'🐾 ↕')
+  swipe(ctx.canvas,(a,b,last)=>{
+    if(b<18||b>80)return
+    if(last&&Math.abs(b-previous)<3)return
+    previous=b
+    at(kitten,a,Math.min(85,b+19))
+    const near=Math.abs(x-a)<13&&Math.abs(y-b)<13
+    for(const d of [-33,0,33]){
+      ctx.beginPath();ctx.moveTo(a*14.4+d,b*11-29)
+      ctx.quadraticCurveTo(a*14.4+d-26,b*11+23,a*14.4+d-18,b*11+73)
+      ctx.strokeStyle='#123343';ctx.lineWidth=12;ctx.stroke()
+      ctx.strokeStyle='#ffedc7';ctx.lineWidth=5;ctx.stroke()
     }
-    at(kitten,x,Math.min(85,y+21))
-    if(!last||++n%4===0)burst(x,y,'🪶')
-    if(!last||n%12===0)progress()
+    if(!near||locked)return
+    arrow.remove()
+    burst(a,b,'🪶')
+    if(++strokes>=3+level){
+      if(hit()){mouse.remove();return}
+      scurry()
+    }else move(mouse,{rotate:['0deg','24deg','-18deg','0deg']},290)
   })
 }
-function model(file){
-  const wrap=make('div','model',50,50)
-  picture(file,50,50,'100%',wrap)
-  return wrap
-}
-function scrub(wrap,spots,tool,mark,done){
+function scrub(wrap,spots,tool,mark,done,passes=2,radius=10){
   const hand=make('span','hand',50,88,tool,wrap)
   const dots=spots.map(([x,y])=>make('span','dot',x,y,mark,wrap))
+  dots[0].classList.add('rub')
+  const left=spots.map(()=>passes)
+  goal=spots.length*passes
+  hits=0
+  meter()
   swipe(wrap,(x,y)=>{
     at(hand,x,y)
-    dots.forEach((dot,i)=>{
-      const [a,b]=spots[i]
-      if(dot.hidden||Math.hypot(x-a,y-b)>14)return
-      dot.hidden=true
-      burst(a,b,tool==='🚿'?'💦':'✨')
+    let best=-1,d=radius
+    spots.forEach(([a,b],i)=>{
+      const dist=Math.hypot(x-a,y-b)
+      if(left[i]&&dist<d){best=i;d=dist}
     })
-    if(dots.every(d=>d.hidden)){
+    if(best<0)return
+    const dot=dots[best]
+    dot.style.scale=.46+.54*(--left[best])/passes
+    hits++
+    meter()
+    if(!left[best]){
+      dot.hidden=true
+      dots.find(el=>!el.hidden)?.classList.add('rub')
+      react(0)
+      const r=dot.parentElement.getBoundingClientRect(),s=stage.getBoundingClientRect()
+      burst((r.left-s.left+r.width*x/100)*100/s.width,(r.top-s.top+r.height*y/100)*100/s.height,tool==='🚿'?'💦':'✨')
+    }
+    if(hits===goal){
       wrap.onpointerdown=wrap.onpointermove=null
       hand.remove()
       done()
@@ -394,54 +582,61 @@ function scrub(wrap,spots,tool,mark,done){
 }
 function wash(){
   const wrap=model(player)
-  const spots=[[36,49],[62,50],[45,69],[70,77],[29,84]]
-  function step(i){
-    const tool=['🧽','🚿','🧻'][i]
-    const row=bar(['🧽','🚿','🧻'],()=>{})
-    ;[...row.children].forEach((el,n)=>{el.disabled=true;el.classList.toggle('picked',i===n)})
-    scrub(wrap,spots,tool,['🟤','🫧','💧'][i],()=>{
-      row.remove()
-      progress()
-      if(i<2)later(()=>step(i+1),250)
-      else move(wrap,{rotate:['0deg','-6deg','6deg','-5deg','0deg']},600)
-    })
+  const spots=[[26,34],[68,45],[50,62],[38,72],[62,76],[38,89],[64,91],[20,73],[75,59],[36,48]]
+  const tools=['🧽','🚿','🧻']
+  const row=bar(tools,i=>{
+    if(i!==level){react(1);return}
+    row.remove()
+    scrub(wrap,spots.slice(0,7+level),tools[i],['🟤','🫧','💧'][i],()=>{
+      move(wrap,{rotate:['0deg','-6deg','6deg','-5deg','0deg']},520)
+      finish()
+    },3+level)
+  })
+  row.children[level].classList.add('suggest')
+  picture('prop3',83,70,'min(21vw,16vh)').classList.add('float')
+  for(let i=0;i<8;i++){
+    const bubble=make('div','bubble',rand(6,94),rand(28,92))
+    bubble.style.animationDelay=-i*.6+'s'
   }
-  step(0)
 }
 function teeth(){
   const wrap=model('smile'+cat)
   wrap.classList.add('mouth')
-  const offset=cat?0:3
-  const dirt=[[40,64],[49,66],[58,65],[46,77],[55,77]]
-  const crumbs=dirt.map(([x,y])=>make('span','crumb',x+offset,y,'',wrap))
-  const brush=make('span','hand',67,81,'🪥',wrap)
-  swipe(wrap,(x,y)=>{
-    at(brush,x,y)
-    crumbs.forEach((c,i)=>{
-      if(!c.hidden&&Math.hypot(x-dirt[i][0]-offset,y-dirt[i][1])<8){
-        c.hidden=true
-        burst(x,y,'🫧')
-        progress(Math.ceil(crumbs.filter(v=>v.hidden).length*3/5))
-      }
-    })
-    if(points===3){brush.remove();wrap.onpointerdown=wrap.onpointermove=null}
-  })
+  const spots=[[34,67],[44,68],[55,68],[66,67],[39,80],[49,82],[60,80]]
+  scrub(wrap,spots,['🪥','🪥','💦'][level],['🟤','🦠','🫧'][level],()=>finish(),[3,5,4][level],8)
 }
 function salon(){
   const wrap=model(player)
-  scrub(wrap,[[28,47],[70,46],[53,63]],'🪮','🍂',()=>{
-    progress()
-    const style=make('div','hair',cat?48:55,20,'',wrap)
-    const extras=make('span','clip',cat?60:68,19,'',wrap)
+  const marks=[[25,35],[74,40],[32,50],[65,61],[42,69],[62,84],[18,72]]
+  scrub(wrap,marks,'🪮','🍂',()=>{
+    const style=make('div','hair',50,19,'',wrap)
+    const extras=make('span','clip',66,20,'',wrap)
     const choices=['🌀','🌊','🍡','🎀','🌸','👑']
+    const wish=make('div','wish',50,21)
+    let cut=-1,clip=-1,wants=[]
+    goal=level+2
+    hits=0
+    meter()
+    function request(){
+      const last=wants
+      do{wants=[Math.floor(rand(0,3)),Math.floor(rand(3,6))]}while(wants.join()===last.join())
+      wish.textContent=wants.map(i=>choices[i]).join(' ')
+    }
+    request()
     const row=bar(choices,i=>{
       if(i<3){
+        cut=i
         style.className='hair cut'+i
         style.innerHTML='<i></i>'.repeat(i===2?2:5)
         style.style.color=cat?'#827778':'#cf6727'
-      }else extras.textContent=choices[i]
-      progress(1+Number(!!style.children.length)+Number(!!extras.textContent))
+      }else{clip=i;extras.textContent=choices[i]}
+      if(locked)return
+      if(cut===wants[0]&&clip===wants[1]){
+        burst(50,40,'💗')
+        if(!hit())request()
+        else wish.remove()
+      }else if(!wants.includes(i))react(1)
     })
     ;[...row.children].forEach((b,i)=>b.ariaLabel=['Кудри','Чёлка','Два пучка','Бант','Цветок','Корона'][i])
-  })
+  },2+level)
 }
