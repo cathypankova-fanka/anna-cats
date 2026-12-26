@@ -199,6 +199,8 @@ function tinyThings(){
     f.found=true
     trail=true
     samples[f.id].disabled=true
+    sound.voice('trill')
+    move(samples[f.id],{scale:[1,1.3,1],rotate:['0deg','12deg','-10deg','0deg']},540)
     sound.fx('bubble')
     paint()
     drawLens()
@@ -222,16 +224,18 @@ function tinyThings(){
     explore(board,p=>{
       focus={u:p.x/board.clientWidth,v:p.y/board.clientHeight}
       dot.hidden=false
+      sound.fx('scan')
       drawLens()
       const next=nearest(p)
       if(hover===next)return
       clearTimeout(dwell)
       hover=next
+      if(next){sound.fx('clink');move(mood,{rotate:['0deg','-17deg','0deg']},530)}
       if(next)dwell=setTimeout(()=>found(next),440)
     },p=>{
       const f=nearest(p)
       if(f)found(f)
-      else if(!trail)sound.fx('oops')
+      else if(!trail){react(1);sound.voice('oops')}
     },stop)
   })
 }
@@ -267,7 +271,13 @@ function torchHunt(){
     torch.style.scale=x>72?'-1 1':'1'
     if(!active||waiting)return
     const next=cats.find(c=>!c.found&&Math.hypot((c.x-x)*w/100,(c.y-y)*h/100-c.size*.15)<Math.max(beam*.69,c.size*.4))
-    if(next!==under){under=next;dwell=0}
+    if(next!==under){
+      under=next;dwell=0
+      if(next){
+        sound.voice('trill',who[next.id]);sound.fx('spark')
+        move(next.kitty,{scale:[1,1.24,1],rotate:['0deg','-12deg','0deg']},540)
+      }
+    }
     torch.classList.toggle('warm',!!next)
   }
   function layout(){
@@ -320,6 +330,7 @@ function torchHunt(){
     if(!c||locked||waiting||c.found)return
     under=null
     torch.classList.remove('warm')
+    torch.classList.add('caughtBeam')
     c.found=true
     c.el.classList.add('rescued')
     c.kitty.src=art(who[c.id],0)
@@ -334,12 +345,20 @@ function torchHunt(){
       bulbs.children[Math.floor(hits/2)].classList.add('on')
       waiting=true
       room.classList.add('lit')
+      sound.fx('switch');sound.voice('purr')
       if(!hit())later(nextRoom,1800)
     }else hit()
   }
   nextRoom()
   watchSize(room,layout)
-  explore(room,p=>{active=true;aim(p)},()=>find(under),()=>{
+  explore(room,p=>{
+    if(!active)sound.fx('switch')
+    active=true;aim(p)
+  },()=>{
+    if(under)find(under)
+    else if(!waiting&&!torch.classList.contains('caughtBeam')){react(1);sound.fx('rustle')}
+  },()=>{
+    torch.classList.remove('caughtBeam')
     active=false;under=null;dwell=0;torch.classList.remove('warm')
   })
   loop(dt=>{
@@ -405,6 +424,8 @@ function bowChase(){
   watchSize(floor,layout)
   function tug(p){
     if(hold>0)return
+    if(!started){sound.voice('trill',name);move(kitten,{scale:[1,.8,1]},340)}
+    sound.fx('thread')
     started=true
     tx=clampTo(p.x,.09*u,w-.09*u)
     ty=clampTo(p.y,.15*u,h-.1*u)
@@ -419,7 +440,8 @@ function bowChase(){
     show('hug')
     marker.hidden=true
     sound.fx('bounce')
-    sound.voice('trill',name)
+    sound.voice('pet',name)
+    move(kitten,{rotate:['0deg','-14deg','15deg','0deg']},620)
     burst(x/w*100,12+y/h*77,'💗')
     hit()
   }
@@ -445,6 +467,7 @@ function bowChase(){
     lastX=bx;lastY=by
     if(!marker.hidden&&(Math.hypot(target.a-bx,target.b-by)<.135*u||(!remaining&&moved>.26*u))){
       if(remaining>0){
+        sound.voice('trill',name);sound.fx('clink')
         remaining--
         burst(target.a/w*100,12+target.b/h*88,'✨')
         sound.fx('bubble')

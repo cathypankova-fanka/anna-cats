@@ -466,10 +466,11 @@ const rewards=[
   5,15,12, 'prop1',14,7, 'food0','food1',17,
   1,16,2, 13,'face0','face3', 'smile0','smile1',11,
   9,3,8, 'tail0','tail1','prop2', 'cup','mashka','silly',
-  'lens','toy1','toy3','light','toy6','toy5','toy2','toy4','bow'
+  'lens','toy1','toy3','light','toy6','toy5','toy2','toy4','bow',...Array.from({length:51},(_,n)=>n)
 ]
 function stickerArt(id){
   const key=rewards[id]
+  if(id>=45)return bonusSticker(id-45)
   if(id>=36)return key.startsWith('toy')?playthings[+key.slice(3)].url:discoveryCover(key)
   if(typeof key==='number')return svg('0 0 160 140',furniture[key][3])
   return key==='cup'?cupCover():art(key,0)

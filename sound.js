@@ -90,7 +90,7 @@ const sound = (() => {
       if(pet)move(pet,{scale:[1,1.08,1],rotate:['0deg',Math.random()<.5?'6deg':'-6deg','0deg']},290)
       lastNod=performance.now()
     }
-    if(!allow(name,({step:.11,brush:.115,comb:.13,scratch:.13,rub:.16,water:.19,slip:.16,slide:.24})[name]??.072))return
+    if(!allow(name,({motor:.38,paper:.23,thread:.16,scan:.32,squish:.13,roll:.18,step:.11,brush:.115,comb:.13,scratch:.13,rub:.16,water:.19,slip:.16,slide:.24})[name]??.072))return
     const now=ctx.currentTime, pitch=.92+Math.random()*.16
     function pulse(hz,end,len,level,delay=0,texture=false){
       const t=now+delay
@@ -121,6 +121,18 @@ const sound = (() => {
     }
     const swish=(a,b,d,v,s=0)=>pulse(a,b,d,v,s,true)
     switch(name){
+      case 'motor':swish(270,390,.54,.085);pulse(121,155,.53,.044);break
+      case 'crash':for(let i=0;i<5;i++){swish(3300,340,.23,.22,i*.05);pulse(rand(460,1600),340,.14,.07,i*.06)}break
+      case 'paper':swish(2350,800,.23,.2);swish(990,2300,.19,.14,.12);break
+      case 'inflate':swish(480,2100,.54,.17);pulse(320,1080,.37,.09);break
+      case 'pop':pulse(1190,107,.13,.16);swish(2100,180,.19,.24);break
+      case 'squish':pulse(480,140,.18,.11);pulse(190,425,.11,.08,.105);break
+      case 'roll':swish(550,830,.24,.14);pulse(140,90,.16,.07);break
+      case 'knock':pulse(240,110,.18,.15);swish(1300,390,.14,.25);break
+      case 'switch':swish(1950,900,.085,.24);pulse(970,410,.083,.11,.046);break
+      case 'camera':swish(2300,880,.13,.22);swish(1350,420,.15,.28,.14);pulse(1280,1710,.17,.06,.22);break
+      case 'thread':pulse(230,520,.12,.038);swish(1450,380,.21,.08);break
+      case 'scan':swish(600,1800,.28,.055);pulse(410,730,.16,.028);break
       case 'tap': pulse(560,280,.1,.095); break
       case 'run': pulse(165,85,.12,.064);swish(720,240,.12,.036);pulse(210,98,.1,.049,.097);break
       case 'step': pulse(220,95,.09,.13);swish(840,210,.08,.07);break

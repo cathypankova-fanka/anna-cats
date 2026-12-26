@@ -14,7 +14,24 @@ const games=[
   ['Кручу-верчу','kitchen','cup',cups,''],
   ['Лупа','room','lens',tinyThings,''],
   ['Фонарик','bed','light',torchHunt,''],
-  ['Бантик','sofa','bow',bowChase,'']
+  ['Бантик','sofa','bow',bowChase,''],
+  ['Пылесос','room','robot',ride],
+  ['Лапкой — бац!','kitchen','vase',knock],
+  ['Размотай!','bath','roll',paperTrail],
+  ['На штору!','room','curtain',climb],
+  ['Цветы','room','plant',garden],
+  ['Тоннели','room','box',tunnels],
+  ['Пол — лава!','sofa','volcano',lava],
+  ['На шариках','room','balloon',flight],
+  ['Побег мышки','kitchen','mouse',escapeMouse],
+  ['Рыбалка','bath','fish',fishing],
+  ['Коты в банке','room','jar',liquid],
+  ['Распутай!','bed','wool',untangle],
+  ['Повторюшка','sofa','paw',copyCat],
+  ['Что не так?','room','lamp',changes],
+  ['Котозамок','room','castle',castle],
+  ['Фотостудия','bed','camera',photo],
+  ['Пекарня','kitchen','cookie',bakery]
 ]
 let mode,cat,other,session,frame
 const pct=n=>n+'%'
@@ -36,6 +53,7 @@ function reset(){
   $('game').hidden=false
   $('home').ariaLabel='К играм'
 }
+let shelfPage=0
 function library(){
   reset()
   mode=-1
@@ -43,14 +61,35 @@ function library(){
   other=cat?'mashka':'silly'
   $('home').ariaLabel='Выбрать кота'
   shelf.hidden=false
-  shelf.innerHTML=games.map(([name,bg,art,fn,icon],i)=>{
+  const pages=Math.ceil(games.length/12)
+  shelf.innerHTML=games.slice(shelfPage*12,shelfPage*12+12).map(([name,bg,art,fn,icon=''],n)=>{
+    const i=shelfPage*12+n
     const file=art==='cat'?player:art==='tail'?art+(1-cat):['run','leap','smile'].includes(art)?art+cat:art
     let medal='★'.repeat(saved(i))
     try{if(!medal&&localStorage.getItem('win-'+player+i)) medal='★★★'}catch{}
-    const cover=i>=12?discoveryCover(art):art==='cup'?cupCover():art==='hide'?hideCover(other):src(file)
+    const cover=i>=15?funCover(art):i>=12?discoveryCover(art):art==='cup'?cupCover():art==='hide'?hideCover(other):src(file)
     return '<button style="background-image:url('+src(bg)+')" data-game="'+i+'"><img src="'+cover+'" alt=""><i>'+icon+'</i><em>'+medal+'</em><b>'+name+'</b></button>'
   }).join('')
   shelf.querySelectorAll('button').forEach(el=>el.onclick=()=>start(+el.dataset.game))
+  const tabs=inside(shelf,'div','tabs')
+  function page(n){
+    shelfPage=(n+pages)%pages
+    library()
+    sound.fx('slide')
+  }
+  for(let n=-1;n<=pages;n++){
+    const button=inside(tabs,'button','tab')
+    button.textContent=n<0?'‹':n===pages?'›':String(n+1)
+    button.ariaLabel=n<0?'Предыдущие игры':n===pages?'Ещё игры':'Страница '+(n+1)
+    button.disabled=shelfPage===n
+    button.onclick=()=>page(n<0?shelfPage-1:n===pages?shelfPage+1:n)
+  }
+  let down
+  shelf.onpointerdown=e=>{down=e.clientX}
+  shelf.onpointerup=e=>{
+    if(down!=null&&Math.abs(e.clientX-down)>60)page(shelfPage+(e.clientX<down?1:-1))
+    down=null
+  }
   const album=make('button','albumLink',0,0,'',shelf)
   album.ariaLabel='Комната с наклейками'
   album.innerHTML='<img alt="" src="prop2.webp"><b>Наклейки</b>'
@@ -78,6 +117,7 @@ function saved(i){
 function start(i,step=saved(i),part,automatic=false){
   reset()
   mode=i
+  shelfPage=Math.floor(i/12)
   level=step
   locked=false
   hits=0
@@ -111,7 +151,14 @@ function advance(step,part=0){
 function react(kind){
   sound.reaction(kind)
   if(kind!==2&&mode!==2&&motion){
-    const word=make('div','comic',79,23,kind===1?['Ой!','Упс!','Мя?!'][Math.floor(rand(0,3))]:['Мур-р!','Мяу!','Ура!'][Math.floor(rand(0,3))])
+    const exclaim=kind===1?choose(['Ой!','Упс!','Мя?!']):choose(['Мур-р!','Мяу!','Ура!'])
+    const word=make('div','comic',79,mode>=12?31:23,exclaim)
+    if(mode>=12&&mode<games.length){
+      word.classList.add('comicCat')
+      const head=inside(word,'img','')
+      head.src=art(player,kind)
+      word.firstChild.textContent=choose([exclaim,catLines[mode-12][kind]])
+    }
     word.previousElementSibling?.classList.contains('comic')&&word.previousElementSibling.remove()
     setTimeout(()=>word.remove(),960)
   }
@@ -132,9 +179,9 @@ function meter(){
 function hit(){
   if(locked)return true
   hits++
+  if(hits>=goal){finish();return true}
   react(0)
   meter()
-  if(hits>=goal){finish();return true}
   return false
 }
 function finish(win=true){
