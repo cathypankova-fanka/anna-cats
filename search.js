@@ -321,7 +321,7 @@ function cupCover(){
   return svg('0 0 345 194',[0,2,1].map(i=>'<g transform="translate('+(i*101)+' '+(i===1?22:0)+') scale('+(i===1?1:.86)+')">'+cupShape()+'</g>').join(''))
 }
 
-function cups(){
+function cups(automatic=false){
   goal=3+level
   meter()
   stage.className='cups'
@@ -357,7 +357,7 @@ function cups(){
       el.style.zIndex=''
     })
   }
-  function present(){
+  function present(autoShuffle){
     ready=false
     perch.hidden=false
     react(2)
@@ -371,10 +371,10 @@ function cups(){
     at(snack,positions[items.indexOf(winner)],66)
     snack.classList.add('shine')
     begin.hidden=false
-    begin.onclick=()=>{
+    begin.onclick=e=>{
       if(begin.hidden)return
       begin.hidden=true
-      sound.fx('tap')
+      if(e)sound.fx('tap')
       later(()=>sound.fx('clink'),420)
       items.forEach(el=>el.classList.remove('lift'))
       snack.classList.remove('shine')
@@ -385,6 +385,7 @@ function cups(){
         mix([2,4,6][level]+hits%2,null)
       },590)
     }
+    if(autoShuffle)later(begin.onclick,3000)
   }
   function mix(remaining,previous){
     if(!remaining){
@@ -453,10 +454,10 @@ function cups(){
     later(()=>{
       if(right&&hit())return
       snack.classList.remove('eaten')
-      present()
+      present(right)
     },right?1500:2400)
   }
-  present()
+  present(automatic)
 }
 
 // A shared playroom retains the arrangement when switching cats.
@@ -464,10 +465,12 @@ const rewards=[
   'run0','run1','prop0', 'sock','prop3',4, 0,10,6,
   5,15,12, 'prop1',14,7, 'food0','food1',17,
   1,16,2, 13,'face0','face3', 'smile0','smile1',11,
-  9,3,8, 'tail0','tail1','prop2', 'cup','mashka','silly'
+  9,3,8, 'tail0','tail1','prop2', 'cup','mashka','silly',
+  'lens','toy1','toy3','light','toy6','toy5','toy2','toy4','bow'
 ]
 function stickerArt(id){
   const key=rewards[id]
+  if(id>=36)return key.startsWith('toy')?playthings[+key.slice(3)].url:discoveryCover(key)
   if(typeof key==='number')return svg('0 0 160 140',furniture[key][3])
   return key==='cup'?cupCover():art(key,0)
 }
@@ -556,13 +559,14 @@ function stickerRoom(){
     saveStickers()
     drag=null
   }
+  const pages=Math.ceil(rewards.length/4)
   let page=0
   function display(){
     sound.fx('tap')
     strip.replaceChildren()
     const back=make('button','page',0,0,'‹',strip)
     back.ariaLabel='Назад'
-    back.onclick=()=>{page=(page+8)%9;display()}
+    back.onclick=()=>{page=(page+pages-1)%pages;display()}
     const ids=rewards.map((_,i)=>i).sort((a,b)=>Number(b in stickers)-Number(a in stickers))
     for(const id of ids.slice(page*4,page*4+4)){
       const b=make('button','decal',0,0,'',strip)
@@ -579,7 +583,7 @@ function stickerRoom(){
     }
     const next=make('button','page',0,0,'›',strip)
     next.ariaLabel='Вперёд'
-    next.onclick=()=>{page=(page+1)%9;display()}
+    next.onclick=()=>{page=(page+1)%pages;display()}
   }
   display()
   if(!total){

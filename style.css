@@ -40,16 +40,16 @@ h1{top:12%;font-size:11.2vw}
 }
 [hidden]{display:none!important}
 #library,#stage{position:absolute;inset:0}
-#library{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:2vmin;padding:3vmin 3vmin 4vmin 14vmin}
+#library{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:2vmin;padding:3vmin 3vmin 4vmin 14vmin}
 #library button{position:relative;background:center/cover;border:.6vmin solid #fffae6;border-radius:4vmin;box-shadow:0 .7vmin #a75f45,0 1vmin 2vmin #87432777;transition:scale .15s}
 #library button:active,.chip:active,.action:active{scale:.94}
 #library img{position:absolute;inset:3% 6%;width:88%;height:78%;object-fit:contain;filter:drop-shadow(0 3px 4px #542b2299)}
-#library b{position:absolute;left:50%;bottom:-1%;translate:-50%;font-size:min(2vw,3vh);white-space:nowrap;padding:.2em .62em}
+#library b{position:absolute;left:50%;bottom:-1%;translate:-50%;font-size:min(1.81vw,3vh);white-space:nowrap;padding:.2em .62em}
 #library button:nth-child(even) b{background:#087e86;box-shadow:0 .12em #16556c}
 #library i,#library em{position:absolute;top:3%;right:5%;font:normal 5.5vmin sans-serif}
 #library em{left:3%;right:auto;font-size:4vmin}
 @media(max-aspect-ratio:1){
- #library{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);padding:max(64px,14vmin) 2vmin 4vmin}
+ #library{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,1fr);padding:max(64px,14vmin) 2vmin 4vmin}
  #library b{font-size:3.3vw}
  #library i{font-size:7vw}
 }
@@ -206,6 +206,7 @@ body:has(.seek) main{width:100%}
 .prize .reward img,.stuck img,.decal img{filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 -2px white) drop-shadow(0 2px white)}
 .prize .action{width:max(46px,11vmin);font-size:max(26px,7vmin);margin:0 1vmin;background:#e87645}
 .prize .next{background:#008f8c}
+.prize .keepPlaying{position:absolute;left:-5%;top:-4%;background:#934e6a}
 .prize.mini{display:flex;flex-direction:column;gap:2vmin}
 .prize.mini .reward{display:none}
 .prize.mini .action{width:max(42px,8vmin);font-size:max(25px,5vmin)}

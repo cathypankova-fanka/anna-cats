@@ -11,7 +11,10 @@ const games=[
   ['Чистим зубки','bath','smile',teeth,'🪥'],
   ['Лови рыбку!','kitchen','food0',catchFood,''],
   ['Где хвост?','bed','tail',tail,''],
-  ['Кручу-верчу','kitchen','cup',cups,'']
+  ['Кручу-верчу','kitchen','cup',cups,''],
+  ['Лупа','room','lens',tinyThings,''],
+  ['Фонарик','bed','light',torchHunt,''],
+  ['Бантик','sofa','bow',bowChase,'']
 ]
 let mode,cat,other,session,frame
 const pct=n=>n+'%'
@@ -44,7 +47,7 @@ function library(){
     const file=art==='cat'?player:art==='tail'?art+(1-cat):['run','leap','smile'].includes(art)?art+cat:art
     let medal='★'.repeat(saved(i))
     try{if(!medal&&localStorage.getItem('win-'+player+i)) medal='★★★'}catch{}
-    const cover=art==='cup'?cupCover():art==='hide'?hideCover(other):src(file)
+    const cover=i>=12?discoveryCover(art):art==='cup'?cupCover():art==='hide'?hideCover(other):src(file)
     return '<button style="background-image:url('+src(bg)+')" data-game="'+i+'"><img src="'+cover+'" alt=""><i>'+icon+'</i><em>'+medal+'</em><b>'+name+'</b></button>'
   }).join('')
   shelf.querySelectorAll('button').forEach(el=>el.onclick=()=>start(+el.dataset.game))
@@ -72,7 +75,7 @@ function saved(i){
   if(i===6||i===8)return careResume(i).chapter
   try{return [1,2].includes(+localStorage.getItem('round-'+player+i))?+localStorage.getItem('round-'+player+i):0}catch{return 0}
 }
-function start(i,step=saved(i),part){
+function start(i,step=saved(i),part,automatic=false){
   reset()
   mode=i
   level=step
@@ -93,10 +96,17 @@ function start(i,step=saved(i),part){
   const [,bg,,play]=games[i]
   document.body.style.backgroundImage='url("'+scenery(bg)+'")'
   stage.hidden=false
-  sound.fx('tap')
+  if(!automatic)sound.fx('tap')
   meter()
   if(i===6||i===8)play(part)
+  else if(play===race||play===cups)play(automatic)
   else play()
+}
+function advance(step,part=0){
+  locked=true
+  stage.inert=true
+  // The session cancels this transition if the player leaves during the reaction.
+  later(()=>start(mode,step,part,true),1100)
 }
 function react(kind){
   sound.reaction(kind)
@@ -140,15 +150,18 @@ function finish(win=true){
     if(mode===6||mode===8)saveCare((played+1)%3,0)
     unlockSticker(mode,played)
     level++
-    hits=0
     meter()
     try{
       const resume=level===3?0:Math.max(saved(mode),level)
       localStorage.setItem('round-'+player+mode,resume)
       if(level===3)localStorage.setItem('win-'+player+mode,'1')
     }catch{}
-    party()
+    if(level<3)return advance(level)
   }
+  later(()=>showResult(win,played),1100)
+}
+function showResult(win,played){
+  if(win)party()
   const prize=make('div','prize',50,50,'',$('game'))
   const face=make('img','',0,0,'',prize)
   face.src=mood.src
@@ -160,16 +173,23 @@ function finish(win=true){
   button.ariaLabel='Повторить этап'
   button.onclick=()=>start(mode,played,0)
   if(win){
-    const sticker=make('button','reward',0,0,'',prize)
+    const sticker=inside(prize,'button','reward')
     sticker.ariaLabel='Открыть комнату с наклейками'
     sticker.innerHTML='<img alt="" src="'+stickerArt(mode*3+played)+'">'
     sticker.onclick=stickerRoom
-    const next=make('button','action next',0,0,level===3?'✓':'➜',prize)
-    next.ariaLabel=level===3?'Выбрать игру':'Следующий этап'
-    next.onclick=level===3?()=>{library();sound.fx('tap')}:()=>start(mode,level)
+    const next=make('button','action next',0,0,'✓',prize)
+    next.ariaLabel='Выбрать игру'
+    next.onclick=()=>{library();sound.fx('tap')}
     if([3,4,7].includes(mode)){
-      stage.inert=false
-      prize.classList.add('mini')
+      const close=inside(prize,'button','action keepPlaying')
+      close.textContent='×'
+      close.ariaLabel='Продолжить свободную игру'
+      close.onclick=()=>{
+        sound.fx('tap')
+        close.remove()
+        stage.inert=false
+        prize.classList.add('mini')
+      }
     }
   }
 }

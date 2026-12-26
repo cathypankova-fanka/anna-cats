@@ -1,4 +1,4 @@
-function race(){
+function race(automatic=false){
   stage.className='rally'
   const track=make('div','course',50,50)
   const lanes=[29,50,71]
@@ -68,6 +68,7 @@ function race(){
   buttons[0].onclick=()=>lane(state.lane-1)
   buttons[2].onclick=()=>lane(state.lane+1)
   jumpButton.onclick=run
+  if(automatic)later(()=>{if(!state.started)run()},1400)
   let down
   track.onpointerdown=e=>{down=e;track.setPointerCapture(e.pointerId)}
   track.onpointerup=e=>{
@@ -143,7 +144,7 @@ function race(){
       burst(54,lanes[win?state.lane:state.rival]-7,'👑')
       track.classList.remove('moving')
       jumpButton.classList.remove('ready')
-      later(()=>finish(win),1100)
+      finish(win)
       return false
     }
     spawn()

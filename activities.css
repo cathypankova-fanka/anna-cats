@@ -4,7 +4,6 @@
 .steps i{width:1.75vmin;height:1.25vmin;background:#e8cba7;border-radius:1vmin}
 .steps .done{background:#189d95}
 .steps .current{background:#ff7546;scale:1.35}
-#stage .proceed{background:#25aa96;color:white}
 .patient,.bather{width:min(97vw,60dvh);aspect-ratio:640/610;container-type:inline-size}
 .bather{width:min(85vw,54dvh);aspect-ratio:800/886}
 .portrait,.bather>.art{position:absolute;inset:0}
@@ -97,7 +96,6 @@ body:has(.rally) main{width:100%}
 .course .finishLine{position:absolute;height:63%;top:18.5%;left:100%;width:5vmin;background:repeating-conic-gradient(#43253b 0 25%,white 0 50%) 0 0/5vmin 5vmin;opacity:.8}
 .rally .raceHelp{z-index:3}
 .rally .course .runner{z-index:2}
-#stage .action.proceed{animation:shimmer .8s infinite alternate}
 #stage .raceButtons .ready{animation:shimmer .5s infinite alternate}
 .implement{translate:-12% 2%;width:21%}
 .patient:active .implement,.bather:active .implement{translate:-28% -28%}

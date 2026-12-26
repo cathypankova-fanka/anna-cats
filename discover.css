@@ -1,0 +1,67 @@
+body:has(.discover) main{width:100%}
+.discover{overflow:hidden;isolation:isolate}
+.discover :where(.heap,.nightRoom,.playMat){width:100%;height:100%;cursor:crosshair}
+#stage.discover .heap,#stage.discover .nightRoom{
+  width:98%;height:69%;border:.7vmin solid #fff9d8;box-shadow:0 .9vmin #934d51,0 1vmin 2vmin #50264577;border-radius:4vmin;overflow:hidden
+}
+.pile{background:linear-gradient(145deg,#ffe394,#ed9473)}
+.heap>*,.nightRoom>*,.playMat>*{position:absolute;pointer-events:none}
+.scatter,.nightProps,.shade,.cord{inset:0;width:100%;height:100%}
+.loupe,.aim,.hintRing,.pickedUp,.nightSpot,.blinkEyes,.playMat>*:not(.cord){translate:-50% -50%}
+.loupe{aspect-ratio:1;border-radius:50%;box-shadow:0 .8vmin 1.8vmin #4320337a;background:#fff2b0;z-index:2}
+.loupe:before{content:"";position:absolute;left:77%;top:77%;height:49%;width:14%;border-radius:3vmin;background:linear-gradient(90deg,#ff9475,#d33557);border:.6vmin solid #49344b;rotate:-40deg;transform-origin:top;z-index:-1}
+.loupe canvas,.loupe:after{width:100%;height:100%;border-radius:50%}
+.loupe:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 .7vmin #49344b,inset 0 0 0 1.9vmin #ffc047,inset 0 0 0 2.45vmin #7d5039,inset 1vmin 1.5vmin 2.7vmin #57b2db77;background:radial-gradient(ellipse at 29% 21%,#fffe 3%,transparent 12%)}
+.aim{height:6vmin;aspect-ratio:1;border-radius:50%;border:.65vmin solid white;box-shadow:0 0 0 .6vmin #d82c62;z-index:1}
+.hintRing{width:29%;aspect-ratio:1;border:1vmin dashed #ec4369;border-radius:50%;box-shadow:0 0 3vmin #ffff38,inset 0 0 4vmin #ffff49;animation:call .5s infinite alternate;z-index:3;max-width:29vmin}
+.pickedUp{width:17vmin;animation:liftGift .83s both;z-index:4;filter:drop-shadow(0 1vmin .5vmin #49263177)}
+@keyframes liftGift{0%{scale:.45}40%{scale:1.28}100%{transform:translateY(-8vmin) rotate(23deg);opacity:0}}
+.checklist{display:flex;align-items:center;gap:1vmin;padding:.65vmin 1.6vmin;border-radius:5vmin;background:#fffcdf;box-shadow:0 .9vmin #a85542}
+.sample{position:relative;width:min(14vw,11dvh);aspect-ratio:1;border:.5vmin solid #f1b571;background:#fff2c4;border-radius:40%}
+.sample img{height:100%;object-fit:contain}
+.sample:disabled{background:#96e0bb;border-color:#24af91}
+.sample:disabled img{opacity:.42}
+.sample:disabled:after{content:"✓";position:absolute;inset:2% 0;color:#138c69;font:bold min(11vw,9dvh) sans-serif;-webkit-text-stroke:.35vmin #fff}
+.night{background:radial-gradient(ellipse at 30% 10%,#61579d,#141334 70%)}
+.nightRoom{background:center/cover}
+#stage.discover .nightRoom{border-color:#9c94ce;box-shadow:0 .8vmin #423769}
+.nightSpot{position:absolute;aspect-ratio:1;filter:drop-shadow(0 .6vmin .4vmin #3b194354)}
+.nightSpot img{position:absolute;object-fit:contain}
+.nightPet{width:73%;left:13%;top:-2%;height:79%;animation:float 1.4s infinite alternate}
+.furniture{height:68%;bottom:0;z-index:1}
+.rescued .nightPet{width:100%;height:100%;left:0;z-index:2;filter:drop-shadow(0 0 1.5vmin #fffe88)}
+.shade{background:radial-gradient(circle var(--beam,100px at 50% 50%),#fff9a11a 0%,#ffe48a36 78%,#49336b9c 95%,#100e30ed 115%,#090921fa 175%);transition:opacity .55s}
+.lit .shade{opacity:.08}
+.torch{width:10vmin;translate:-5% 0;rotate:-37deg;transform-origin:50% 0;filter:drop-shadow(0 0 .6vmin #fff9ba)}
+.torch.warm{filter:drop-shadow(0 0 1.8vmin #ffed00)}
+.blinkEyes{display:flex;gap:1vmin;position:absolute;animation:peep .62s infinite alternate}
+.blinkEyes:before,.blinkEyes:after{content:"";width:3.6vmin;aspect-ratio:1.25;background:radial-gradient(ellipse 20% 50%,#251935 90%,#ffec80);border-radius:100%;box-shadow:0 0 2vmin #fff6ac}
+@keyframes peep{0%,90%{scale:1}100%{scale:1 .1}}
+.bulbs{display:flex;gap:.8vmin;padding:1vmin}
+.bulbs i{width:3vmin;aspect-ratio:1;border-radius:50%;background:#c9b2d8}
+.bulbs .on{background:#ffbc14;box-shadow:0 0 1vmin #ffa407}
+.night .checklist{background:#e2dafe;box-shadow:0 .9vmin #7866bb}
+#stage .playMat{height:88%;cursor:grab}
+#stage .playMat:active{cursor:grabbing}
+.playMat .chaser{width:min(37vw,31dvh);filter:drop-shadow(0 .5vmin .35vmin #611d3426)}
+.playMat .seated{width:min(27vw,24dvh)}
+.playMat .ribbonToy{width:min(21vw,19dvh);filter:drop-shadow(.45vmin .7vmin .3vmin #71203580)}
+.cord svg{overflow:visible}
+.pawShadow{background:#5b2a3c4d;width:21vmin;height:4vmin;border-radius:50%}
+.pawGoal{width:17vmin;aspect-ratio:1;border:1vmin dashed #fff;outline:.7vmin solid #db794b;background:#ffcf56;border-radius:50%;animation:call .85s infinite alternate}
+.pawGoal.bonus{background:#49cec4;outline-color:#218784}
+.pawGoal i,.pawGoal b{position:absolute;top:31%;left:12%;width:16%;height:23%;border-radius:50%;background:#914353;rotate:-27deg;border:none;box-shadow:none;padding:0;margin:0}
+.pawGoal i:nth-child(2){left:30%;top:15%;rotate:-10deg}
+.pawGoal i:nth-child(3){left:53%;top:15%;rotate:10deg}
+.pawGoal i:nth-child(4){left:72%;rotate:27deg}
+.pawGoal b{width:49%;height:37%;left:25%;top:44%;rotate:0deg}
+.glint{width:1.7vmin;aspect-ratio:1;background:#fffcd2;box-shadow:0 0 1vmin #f87627;border-radius:50%}
+@media(min-aspect-ratio:1){
+ #library b{padding-inline:.4em;font-size:min(1.7vw,2.7vh)}
+}
+@media(max-aspect-ratio:1){
+ #library b{font-size:min(3.35vw,2.7vh)}
+}
+@media(max-height:400px){
+ #stage.discover .heap,#stage.discover .nightRoom{height:65%;top:51% !important}
+}
