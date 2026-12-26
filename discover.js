@@ -46,7 +46,10 @@ function explore(el,point,collect,release){
   let active,last
   function input(e){
     const r=el.getBoundingClientRect()
-    last={x:clampTo(e.clientX-r.left,0,r.width),y:clampTo(e.clientY-r.top,0,r.height)}
+    last={
+      x:clampTo(e.clientX-r.left-el.clientLeft,0,el.clientWidth),
+      y:clampTo(e.clientY-r.top-el.clientTop,0,el.clientHeight)
+    }
     point(last)
   }
   el.onpointerdown=e=>{
@@ -92,7 +95,7 @@ function tinyThings(){
     return {img:images.get(url),id:wanted.findIndex(t=>t.url===url),dx:rand(-.09,.09),dy:rand(-.1,.1),angle:rand(-.4,.4),scale:rand(.8,1)}
   })
   const targets=fields.filter(f=>f.id>=0)
-  let w,h,rows,unit,radius,zoomFactor,hover,dwell,trail,loaded=false
+  let w,h,rows,unit,radius,zoomFactor,hover,dwell,trail,focus,loaded=false
   const rowStart=row=>Math.floor(row*fields.length/rows)
   const samples=taskStrip(wanted,i=>{
     const f=targets.find(o=>o.id===i)
@@ -133,19 +136,24 @@ function tinyThings(){
   function paint(){
     render(paper.getContext('2d'),w/2,h/2,1,w,h)
   }
-  function look(p,drag){
-    const x=clampTo(p.x,radius,w-radius)
-    let y=p.y
-    if(drag)y+=p.y>radius*2.35?-radius*1.25:radius*1.25
-    y=clampTo(y,radius,h-radius)
+  function drawLens(){
+    const {u,v}=focus
+    // Sample the exact touch point, but keep the glass inside the board.
+    // The finger clearance fades continuously towards both vertical edges.
+    const lift=Math.min(48,radius*.6,(h-2*radius)*.2)
+    const x=radius+u*(w-2*radius)
+    const y=radius+v*(h-2*radius)-4*v*(1-v)*lift
     at(lens,x/w*100,y/h*100)
-    at(dot,p.x/w*100,p.y/h*100)
-    dot.hidden=!drag
-    render(zoom.getContext('2d'),p.x,p.y,zoomFactor,radius*2,radius*2)
+    at(dot,u*100,v*100)
+    render(zoom.getContext('2d'),u*w,v*h,zoomFactor,radius*2,radius*2)
   }
   function layout(){
     if(!loaded||!board.isConnected)return
-    w=board.clientWidth;h=board.clientHeight
+    const width=board.clientWidth,height=board.clientHeight
+    if(!width||!height||(width===w&&height===h))return
+    clearTimeout(dwell)
+    hover=null
+    w=width;h=height
     rows=Math.max(1,Math.round(Math.sqrt(fields.length*h/w)))
     unit=Math.min(w/Math.ceil(fields.length/rows),h/rows)
     radius=Math.min(w*.23,h*.26,150)
@@ -166,8 +174,13 @@ function tinyThings(){
       }
     }
     paint()
-    const distance=f=>Math.hypot(f.x-w*.5,f.y-h*.48)
-    look(fields.reduce((a,b)=>distance(a)<distance(b)?a:b),false)
+    if(!focus){
+      const distance=f=>Math.hypot(f.x-w*.5,f.y-h*.48)
+      const first=fields.reduce((a,b)=>distance(a)<distance(b)?a:b)
+      focus={u:first.x/w,v:first.y/h}
+      dot.hidden=true
+    }
+    drawLens()
   }
   function nearest(p){
     let best,d=Math.min(radius*.8/zoomFactor,Math.max(14,unit*.8))
@@ -185,7 +198,7 @@ function tinyThings(){
     samples[f.id].disabled=true
     sound.fx('bubble')
     paint()
-    look(f,true)
+    drawLens()
     const gift=inside(board,'img','pickedUp')
     gift.src=f.img.src
     at(gift,f.x/w*100,f.y/h*100)
@@ -204,7 +217,9 @@ function tinyThings(){
     layout()
     watchSize(board,layout)
     explore(board,p=>{
-      look(p,true)
+      focus={u:p.x/board.clientWidth,v:p.y/board.clientHeight}
+      dot.hidden=false
+      drawLens()
       const next=nearest(p)
       if(hover===next)return
       clearTimeout(dwell)
@@ -213,7 +228,7 @@ function tinyThings(){
     },p=>{
       const f=nearest(p)
       if(f)found(f)
-      else if(!trail){sound.fx('oops');move(lens,{rotate:['0deg','-9deg','8deg','0deg']},300)}
+      else if(!trail)sound.fx('oops')
     },stop)
   })
 }
