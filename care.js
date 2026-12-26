@@ -31,16 +31,11 @@ function visit(part,fn){
     dots.children[index].className='done'
     hits=goal
     meter()
-    react(0)
-    if(part+1===list[chapter].length){
-      later(()=>finish(),1350)
-      return
-    }
-    saveCare(chapter,part+1)
     label.textContent='Готово!'
-    const next=make('button','action proceed',86,87,'➜')
-    next.ariaLabel=list[chapter][part+1]
-    next.onclick=()=>start(mode,chapter,part+1)
+    if(part+1===list[chapter].length)return finish()
+    react(0)
+    saveCare(chapter,part+1)
+    advance(chapter,part+1)
   }
   fn(index,done,label)
 }
