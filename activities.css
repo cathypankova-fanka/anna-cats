@@ -1,0 +1,116 @@
+.careTask,.toolDock,.basin,.patient,.bather,.bathArrow,.course,.rank,.raceButtons,.raceHelp{position:absolute;translate:-50% -50%}
+.careTask,.raceHelp{z-index:3;pointer-events:none;color:#51273c;background:#fff2c9;border:.45vmin solid white;border-radius:4vmin;box-shadow:0 .6vmin #ae6155;padding:.6vmin 2.5vmin;text-align:center;white-space:nowrap;font:bold clamp(14px,3.8vmin,30px) ui-rounded,sans-serif}
+.steps{display:flex;justify-content:center;gap:1vmin;margin:.55vmin auto}
+.steps i{width:1.75vmin;height:1.25vmin;background:#e8cba7;border-radius:1vmin}
+.steps .done{background:#189d95}
+.steps .current{background:#ff7546;scale:1.35}
+#stage .proceed{background:#25aa96;color:white}
+.patient,.bather{width:min(97vw,60dvh);aspect-ratio:640/610;container-type:inline-size}
+.bather{width:min(85vw,54dvh);aspect-ratio:800/886}
+.portrait,.bather>.art{position:absolute;inset:0}
+.patient button,.patch{position:absolute;translate:-50% -50%;width:16%;height:16%;background:white;border:1cqw solid #61304b;box-shadow:inset 0 -2cqw #cde7ee;touch-action:none}
+.tooth[data-row=top]{border-radius:24% 24% 40% 40%}
+.tooth[data-row=bottom]{border-radius:40% 40% 24% 24%}
+.patient[data-tool="0"] .tooth:not(.treated),.patient[data-tool="4"] .tooth:not(.treated){background:#ffe5a0}
+.patient[data-tool="2"] .treated{background:var(--paste)}
+.patient[data-tool="5"] .tooth:not(.treated){background:#dce7ff}
+.tooth .film{width:89%;margin:auto}
+.tooth:not(.treated) .film{scale:calc(1 - var(--clean,0)*.62)}
+.patient .treated,.patch.treated{opacity:1;animation:happyTooth .48s}
+.tooth.attend,.patch.attend{outline:1.1cqw solid #ffb200;outline-offset:-1.3cqw;animation:shimmer .8s infinite alternate}
+.tooth:not(.treated)::after,.patch:not(.treated)::after{content:'';position:absolute;left:8%;bottom:4%;height:9%;width:var(--arc,0);max-width:84%;background:#079d93;border-radius:20px}
+.implement{position:absolute;width:24%;translate:-28% -28%;filter:drop-shadow(0 1cqw .8cqw #44223360);z-index:4}
+.toolDock{width:12vmin;background:#fff8df;border-radius:50%;border:3px solid white;padding:1vmin}
+.bathing .chip{padding:.75vmin}
+.basin{width:min(96vw,88vh);height:21%;border:1vmin solid #4d3051;border-radius:12% 12% 25% 25% / 25% 25% 86% 86%;box-shadow:inset 0 2vmin white,inset 0 -2vmin #9acfe7,0 1.6vmin #563d5444;background:#d4f5ff}
+.basin:before{content:'';position:absolute;left:-3%;width:104%;top:-9%;height:26%;border-radius:50%;background:#39c1ed;border:.8vmin solid #fff}
+.basin.waiting{width:min(54vw,55vh)}
+.bathArrow{font:bold 10vmin sans-serif;color:#f88631;-webkit-text-stroke:.6vmin white;paint-order:stroke fill;animation:call .6s infinite alternate;pointer-events:none}
+.carry{z-index:2}
+.patch{width:17%;height:16%;font-size:12cqw;border:0;border-radius:50%;background:none;box-shadow:none}
+.patch.treated{font-size:10cqw}
+.bathing .bubble{opacity:.68}
+@keyframes happyTooth{50%{scale:1.16;filter:brightness(1.4)}}
+@media(min-aspect-ratio:1){
+ #stage .careTask{left:16%!important;top:37%!important;font-size:min(2.6vw,4vh)}
+ #stage .patient{width:min(58vw,76vh);top:56%!important}
+ #stage .toolDock,#stage.clinic .bar,#stage.bathing .bar{left:89%!important;top:55%!important;flex-direction:column}
+ #stage .bather{width:58vh;top:53%!important}
+ #stage.seek .careTask{top:12%!important;left:26%!important;font-size:2.6vmin}
+}
+.course{width:100%;height:100%}
+.lane{position:absolute;translate:-50% -50%;width:100%;height:21%;background:#ffe5a7e8;border:solid #824838;border-width:.4vmin 0}
+.lane:after{content:'';position:absolute;inset:auto 0 5%;height:1.2vmin;background:repeating-linear-gradient(105deg,#d39964 0 6vmin,transparent 6vmin 15vmin)}
+.lane.selected{background:#9befdceb;box-shadow:inset 0 0 0 .7vmin #28a987}
+.lane.selected:after{filter:brightness(1.6)}
+.moving .lane:after{animation:roll .75s linear infinite}
+@keyframes roll{to{background-position:-15vmin 0}}
+.course .art{position:absolute;translate:-50% -50%;transition:top .28s ease}
+.course .rival{transition:top .35s,left .55s}
+.runner{z-index:2}
+.rival{opacity:.9;z-index:1}
+.turbo{filter:drop-shadow(-3vmin 0 1vmin #ff6621) drop-shadow(0 0 1vmin gold)}
+.obstacle{z-index:1}
+.raceButtons{display:flex;gap:4vmin}
+.raceButtons .chip{width:min(20vw,13vh);min-width:42px}
+.raceButtons .chip:nth-child(2){background:#ffdf61}
+.rank{width:40%;height:4vh;background:#654358;border-radius:4vh;box-shadow:inset 0 0 0 2px #fff}
+.rank:after{content:'🏁';position:absolute;right:-1em;top:-.3em;font-size:4vmin}
+.marker{position:absolute;translate:-50% -50%;width:min(6vw,4.5vh);background:#fff5cb;border-radius:50%}
+.rallyStars{font:bold 4vmin sans-serif;letter-spacing:.1em;color:#ffad00;-webkit-text-stroke:.2vmin #753443}
+@media(min-aspect-ratio:1){
+ #stage .rank{left:24%!important;top:91%!important;width:30%;height:7vh}
+ #stage .raceButtons{left:72%!important}
+ #stage .rallyStars{top:9%!important;left:71%!important;font-size:6vmin}
+ .marker{width:7vh}
+}
+@media(prefers-reduced-motion:reduce){.moving .lane:after{animation:none}}
+/* A tiled bathroom and a separate chair at the clinic. */
+body:has(.bathing),body:has(.clinic){background:#99dedb!important}
+.bathing{background:linear-gradient(transparent 77%,#60aeae 77% 78%,#c9efeb 78%),linear-gradient(90deg,#ffffff77 2px,transparent 2px) center/12vmin 12vmin,linear-gradient(#ffffff77 2px,transparent 2px) center/12vmin 12vmin}
+.clinic{background:radial-gradient(ellipse at 50% 40%,#fffbe0,#bdf2ee 55%,#76bfcc)}
+.clinic::before{content:'';position:absolute;left:50%;bottom:-10%;translate:-50%;width:min(88vw,77vh);height:78%;border:1vmin solid #4d3051;border-radius:22% 22% 0 0;background:#5ab7c8;box-shadow:inset 0 1.8vmin #96e5ec,inset 0 -12vmin #3094ae}
+.clinic:after{content:'';position:absolute;width:18vmin;height:6vmin;border-radius:50%;background:#fffadc;border:1vmin solid #7595a2;box-shadow:0 0 3vmin white;left:6%;top:24%;rotate:-27deg;pointer-events:none}
+.patient{z-index:1}
+.portrait.purr{animation:happyTooth .6s}
+.toolDock,.bar{z-index:2}
+.bathing .basin:not(.waiting)::after{content:'';position:absolute;inset:23% -1vmin -1vmin;z-index:1;background:linear-gradient(white 10%,#d4f5ff 11%);border:1vmin solid #4d3051;border-radius:20% 20% 25% 25%/8% 8% 100% 100%;box-shadow:inset 0 -1.3vmin #b5d4ec;pointer-events:none}
+.bathing .patch,.bathing .implement{z-index:2}
+.bathing .patch.treated{font-size:10cqw}
+.bathing .bubble{z-index:2}
+.bathing .carry{transition:none}
+.bathing .patch.attend{background:#fffbca80}
+#stage .toolDock{width:clamp(50px,14vmin,115px)}
+@media(max-aspect-ratio:1/1){
+ #stage .rank{left:20%!important;top:91%!important;width:25%}
+ #stage .raceButtons{left:69%!important;top:91%!important;gap:2vmin}
+ .raceButtons .chip{width:16vw}
+ #stage .rallyStars{left:72%!important;top:12%!important}
+}
+body:has(.rally) main{width:100%}
+.rally .course{overflow:hidden}
+.rally .lane{background-color:#ffe5a7}
+.rally .selected{background-color:#9befdc}
+.rally .rival{transition:left .4s,top .25s}
+.rally .turbo{animation:happyTooth .55s infinite}
+.rally .ready{outline:1vmin solid #ff6c48}
+.course .finishLine{position:absolute;height:63%;top:18.5%;left:100%;width:5vmin;background:repeating-conic-gradient(#43253b 0 25%,white 0 50%) 0 0/5vmin 5vmin;opacity:.8}
+.rally .raceHelp{z-index:3}
+.rally .course .runner{z-index:2}
+#stage .action.proceed{animation:shimmer .8s infinite alternate}
+#stage .raceButtons .ready{animation:shimmer .5s infinite alternate}
+.implement{translate:-12% 2%;width:21%}
+.patient:active .implement,.bather:active .implement{translate:-28% -28%}
+.bather .implement{width:17%}
+#stage .rallyStars{pointer-events:none}
+.bathing:has(.basin:not(.waiting)) .bather>.art{clip-path:inset(0 0 21% 0)}
+.bathing:has(.basin:not(.waiting)) .bather:after{content:'';position:absolute;inset:76% 1% auto;height:9%;border-radius:50%;background:radial-gradient(ellipse,#a6f2ff 20%,#42bcf2 63%,#fff 66%,transparent 72%);pointer-events:none}
+.patch img{width:93%}
+.patch.treated img{animation:happyTooth .6s}
+.course.together .rival,.course.together .runner{scale:.68}
+.course.together .rival{opacity:1}
+.course .rival,.course .runner{transition:top .2s,scale .2s}
+.course .rival{transition:top .25s,left .4s,scale .2s}
+@media(min-aspect-ratio:1){
+ #stage .bather{width:54vh;top:50%!important}
+}

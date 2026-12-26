@@ -18,6 +18,7 @@ const pct=n=>n+'%'
 const rand=(a,b)=>a+Math.random()*(b-a)
 const src=name=>name+'.webp'
 function reset(){
+  stage.onpointercancel=null
   stage.onpointerdown=stage.onpointermove=stage.onlostpointercapture=stage.onpointerup=null
   session?.abort()
   session=new AbortController()
@@ -61,9 +62,10 @@ $('home').onclick=()=>{
 }
 let level, hits, goal, locked, mood, moodTimeout
 function saved(i){
+  if(i===6||i===8)return careResume(i).chapter
   try{return [1,2].includes(+localStorage.getItem('round-'+player+i))?+localStorage.getItem('round-'+player+i):0}catch{return 0}
 }
-function start(i,step=saved(i)){
+function start(i,step=saved(i),part){
   reset()
   mode=i
   level=step
@@ -78,7 +80,8 @@ function start(i,step=saved(i)){
   document.body.style.backgroundImage='url("'+scenery(bg)+'")'
   stage.hidden=false
   meter()
-  play()
+  if(i===6||i===8)play(part)
+  else play()
 }
 function react(kind){
   if(kind!==2&&mode!==2&&motion){
@@ -117,6 +120,7 @@ function finish(win=true){
   react(win?0:1)
   const played=level
   if(win){
+    if(mode===6||mode===8)saveCare((played+1)%3,0)
     unlockSticker(mode,played)
     level++
     hits=0
@@ -137,7 +141,7 @@ function finish(win=true){
   ribbon.hidden=!win
   const button=make('button','action',0,0,'↻',prize)
   button.ariaLabel='Повторить этап'
-  button.onclick=()=>start(mode,played)
+  button.onclick=()=>start(mode,played,0)
   if(win){
     const sticker=make('button','reward',0,0,'',prize)
     sticker.ariaLabel='Открыть комнату с наклейками'
@@ -245,62 +249,6 @@ function model(file){
   const wrap=make('div','model',50,50)
   picture(file,50,50,'100%',wrap)
   return wrap
-}
-function race(){
-  stage.className='racing'
-  const me=picture('run'+cat,17,69,'min(30vw,31vh)')
-  const rival=picture('run'+(1-cat),17,40,'min(28vw,28vh)')
-  const paw=make('button','action',50,89,'🐾')
-  paw.ariaLabel='Прыжок'
-  const hurdle=picture('prop0',95,72,'min(14vw,13vh)')
-  const flag=make('span','flag',94,54,'🏁')
-  const road=make('div','road',50,76)
-  let t=0,jump=0,cool=0,started=false,lead=0,next=3.5,index=0
-  const duration=36+level*6
-  const speed=24+level*4
-  const flight=1.38
-  goal=duration
-  const warning=make('div','warning',50,22,'🐾 ↑')
-  function go(){
-    if(locked)return
-    if(cool<=0){jump=flight;cool=1.6}
-    if(started)return
-    started=true;warning.remove()
-    loop(dt=>{
-      t+=dt
-      cool=Math.max(0,cool-dt)
-      jump=Math.max(0,jump-dt)
-      paw.style.opacity=cool>0?.55:1
-      const lift=Math.sin(jump/flight*Math.PI)
-      const x=17+t/duration*49
-      const leadX=x+lead
-      const remain=next-t
-      at(me,leadX,69-20*lift)
-      at(rival,x,40+1.4*Math.sin(t*21))
-      at(hurdle,leadX+speed*remain,72)
-      hurdle.hidden=next>duration
-      road.style.backgroundPositionX=(-t*140)+'px'
-      paw.classList.toggle('ready',remain<1.17&&remain>.16&&next<=duration)
-      if(remain<=0){
-        const good=lift>.28
-        react(good?0:1)
-        burst(leadX,60,good?'✨':'💫')
-        lead=Math.max(-11,Math.min(10,lead+(good?3.5:-[2,3,4][level])))
-        if(!good)move(me,{rotate:['0deg','-24deg','12deg','0deg']},480)
-        next+=rand(3.2,4.7)
-        hurdle.src=src(['prop0','prop1','prop3','box0'][++index%4])
-        document.body.style.backgroundImage='url("'+scenery(['room','kitchen','bed'][Math.floor(t/duration*3)%3])+'")'
-      }
-      if(Math.floor(t)!==hits){hits=Math.floor(t);meter()}
-      if(t>=duration){
-        flag.remove()
-        burst(lead>0?leadX:x,lead>0?54:26,'👑')
-        finish(lead>0)
-        return false
-      }
-    })
-  }
-  stage.onclick=go
 }
 function feet(){hunt(true)}
 function tail(){hunt(false)}
@@ -587,31 +535,6 @@ function scrub(wrap,spots,tool,mark,done,passes=2,radius=10){
       done()
     }
   })
-}
-function wash(){
-  const wrap=model(player)
-  const spots=[[26,34],[68,45],[50,62],[38,72],[62,76],[38,89],[64,91],[20,73],[75,59],[36,48]]
-  const tools=['🧽','🚿','🧻']
-  const row=bar(tools,i=>{
-    if(i!==level){react(1);return}
-    row.remove()
-    scrub(wrap,spots.slice(0,7+level),tools[i],['🟤','🫧','💧'][i],()=>{
-      move(wrap,{rotate:['0deg','-6deg','6deg','-5deg','0deg']},520)
-      finish()
-    },3+level)
-  })
-  row.children[level].classList.add('suggest')
-  picture('prop3',83,70,'min(21vw,16vh)').classList.add('float')
-  for(let i=0;i<8;i++){
-    const bubble=make('div','bubble',rand(6,94),rand(28,92))
-    bubble.style.animationDelay=-i*.6+'s'
-  }
-}
-function teeth(){
-  const wrap=model('smile'+cat)
-  wrap.classList.add('mouth')
-  const spots=[[34,67],[44,68],[55,68],[66,67],[39,80],[49,82],[60,80]]
-  scrub(wrap,spots,['🪥','🪥','💦'][level],['🟤','🦠','🫧'][level],()=>finish(),[3,5,4][level],8)
 }
 function salon(){
   const wrap=model(player)
