@@ -144,18 +144,20 @@ function playroom(l){
   `).replace('%3Csvg%20','%3Csvg%20preserveAspectRatio%3D%22none%22%20')
 }
 
-function hideAndSeek(){
+function hideAndSeek(onFound){
+  const seeker=onFound?other:player
+  const hiddenCat=onFound?player:other
   stage.className='seek'
   document.body.style.backgroundImage='url("'+playroom(level)+'")'
   document.body.style.backgroundSize='100% 100%'
   session.signal.addEventListener('abort',()=>document.body.style.backgroundSize='')
-  goal=4+level
+  goal=onFound?1:4+level
   meter()
   const area=make('div','den',50,50)
-  const hero=toy(player,50,89,'min(25vw,19vh)','Подсказать, где '+names[other])
+  const hero=toy(seeker,50,89,'min(25vw,19vh)','Подсказать, где '+names[hiddenCat])
   hero.className='detective'
   hero.firstChild.className='art'
-  hero.firstChild.dataset.file=player
+  hero.firstChild.dataset.file=seeker
   const lens=inside(hero,'span','lens')
   lens.ariaHidden=true
   let chosen,previous,spots=[],busy=false,drag,hintId=0
@@ -201,7 +203,7 @@ function hideAndSeek(){
   function next(){
     busy=false
     hero.hidden=false
-    hero.firstChild.src=art(player)
+    hero.firstChild.src=art(seeker)
     area.replaceChildren()
     const previousName=chosen?.el.ariaLabel
     spots=shuffled(furniture).slice(0,count).map(([name,x,y,body])=>{
@@ -224,7 +226,7 @@ function hideAndSeek(){
     const tail=Math.random()<.42
     clue.classList.add(tail?'striped':'ears','difficulty'+level)
     const bit=make('img','',0,0,'',clue)
-    bit.src=art(tail?'tail'+(1-cat):other)
+    bit.src=art(tail?'tail'+Number(hiddenCat==='silly'):hiddenCat)
     bit.alt=''
     const current=chosen
     later(()=>{if(current===chosen&&!busy)lens.classList.add('nudge')},8500)
@@ -257,7 +259,8 @@ function hideAndSeek(){
       img.alt=''
     }
     react(0)
-    later(()=>{if(!hit())next()},1390)
+    if(onFound)onFound()
+    else later(()=>{if(!hit())next()},1390)
   }
   hero.onpointerdown=e=>{
     if(busy||drag||locked)return
