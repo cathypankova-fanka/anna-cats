@@ -110,6 +110,8 @@ function treat(wrap,targets,tool,passes,onClean,done){
   }
   function work(area,amount){
     if(area.work>=passes)return
+    sound.fx(['clink','tap','brush','water','comb','spark','bubble','rub','water','rub'][tool])
+    if(tool===7||tool===9)sound.voice('purr')
     area.work=Math.min(passes,area.work+amount)
     const el=area.el
     el.style.setProperty('--clean',area.work/passes)
@@ -122,6 +124,7 @@ function treat(wrap,targets,tool,passes,onClean,done){
     const a=el.getBoundingClientRect(),b=stage.getBoundingClientRect()
     burst(100*(a.x+a.width/2-b.x)/b.width,100*(a.y-b.y)/b.height,tool===8?'💦':'✨')
     hits=areas.filter(a=>a.work===passes).length
+    sound.fx('bubble')
     meter()
     if(hits%3===0)react(0)
     if(areas.every(a=>a.work===passes)){
@@ -149,6 +152,7 @@ function treat(wrap,targets,tool,passes,onClean,done){
   }
   wrap.onpointerdown=e=>{
     if(active!=null)return
+    sound.fx('tap')
     active=e.pointerId
     wrap.setPointerCapture(active)
     last=null
@@ -216,6 +220,7 @@ function carry(el,to,finishDrop){
   }
   el.onpointerdown=e=>{
     if(active!=null)return
+    sound.fx('rustle')
     active=e.pointerId
     el.setPointerCapture(active)
     origin=e
@@ -262,6 +267,7 @@ function wash(part){
           at(tub,50,72)
           tub.classList.remove('waiting')
           body.hidden=false
+          sound.fx('splash')
           burst(63,66,'💦')
           done()
         },660)
@@ -278,7 +284,7 @@ function wash(part){
         treats.forEach(t=>{if(t!==el)t.remove()})
         arrow.remove()
         move(el,{left:[x,'50%','50%'],top:['86%','45%','45%'],scale:[1,.8,0]},850)
-        later(()=>{el.remove();burst(62,39,'💗');done()},850)
+        later(()=>{el.remove();sound.fx('crunch');burst(62,39,'💗');done()},850)
       }))
       return
     }

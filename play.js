@@ -18,6 +18,8 @@ const pct=n=>n+'%'
 const rand=(a,b)=>a+Math.random()*(b-a)
 const src=name=>name+'.webp'
 function reset(){
+  sound.reset()
+  clearTimeout(moodTimeout)
   stage.onpointercancel=null
   stage.onpointerdown=stage.onpointermove=stage.onlostpointercapture=stage.onpointerup=null
   session?.abort()
@@ -25,7 +27,7 @@ function reset(){
   cancelAnimationFrame(frame)
   clearParty()
   stage.replaceChildren()
-  stage.className=''; stage.inert=false; stage.onclick=null; stage.style.pointerEvents=''; document.querySelectorAll('.mood,.prize').forEach(el=>el.remove())
+  stage.className=''; stage.inert=false; stage.onclick=null; stage.style.pointerEvents=''; document.querySelectorAll('.pet,.prize').forEach(el=>el.remove())
   for(const id of ['stars','library','stage']) $(id).hidden=true
   document.body.style.backgroundImage=''
   $('game').hidden=false
@@ -55,8 +57,13 @@ function library(){
   swap.onclick=()=>document.querySelector('[data-cat='+other+']').click()
 }
 $('home').onclick=()=>{
-  if(mode!==-1) return library()
+  if(mode!==-1){
+    library()
+    sound.fx('tap')
+    return
+  }
   reset()
+  sound.fx('tap')
   $('game').hidden=true
   $('menu').hidden=false
 }
@@ -73,17 +80,26 @@ function start(i,step=saved(i),part){
   hits=0
   goal=1
   $('stars').hidden=false
-  mood=make('img','mood',88,10,'',$('game'))
+  const pet=make('button','pet',88,10,'',$('game'))
+  pet.ariaLabel='Погладить кота'
+  pet.onclick=()=>{
+    sound.voice('pet')
+    react(0)
+    burst(84,17,'💗')
+  }
+  mood=inside(pet,'img','mood')
   mood.alt=''
   react(2)
   const [,bg,,play]=games[i]
   document.body.style.backgroundImage='url("'+scenery(bg)+'")'
   stage.hidden=false
+  sound.fx('tap')
   meter()
   if(i===6||i===8)play(part)
   else play()
 }
 function react(kind){
+  sound.reaction(kind)
   if(kind!==2&&mode!==2&&motion){
     const word=make('div','comic',79,23,kind===1?['Ой!','Упс!','Мя?!'][Math.floor(rand(0,3))]:['Мур-р!','Мяу!','Ура!'][Math.floor(rand(0,3))])
     word.previousElementSibling?.classList.contains('comic')&&word.previousElementSibling.remove()
@@ -120,6 +136,7 @@ function finish(win=true){
   react(win?0:1)
   const played=level
   if(win){
+    sound.fx('win')
     if(mode===6||mode===8)saveCare((played+1)%3,0)
     unlockSticker(mode,played)
     level++
@@ -149,7 +166,7 @@ function finish(win=true){
     sticker.onclick=stickerRoom
     const next=make('button','action next',0,0,level===3?'✓':'➜',prize)
     next.ariaLabel=level===3?'Выбрать игру':'Следующий этап'
-    next.onclick=level===3?library:()=>start(mode,level)
+    next.onclick=level===3?()=>{library();sound.fx('tap')}:()=>start(mode,level)
     if([3,4,7].includes(mode)){
       stage.inert=false
       prize.classList.add('mini')
@@ -213,6 +230,7 @@ function swipe(el,fn){
   el.onlostpointercapture=()=>{active=null}
 }
 function pounce(x,y){
+  sound.fx('jump')
   const jumper=picture('run'+cat,x,y,'min(42vw,42vh)')
   jumper.style.scale=x<50?'-1 1':'1'
   move(jumper,{transform:['translateY(32vh)','translateY(-4vh)','translateY(0)']},370)
@@ -233,7 +251,8 @@ function bar(items,choose){
     const chip=make('button','chip',0,0,v.startsWith('#')?'':v,row)
     if(v.startsWith('#'))chip.style.background=v
     chip.ariaLabel=(mode===6?['Губка','Душ','Полотенце']:['Грязь','Малина','Море','Солнце','Губка'])[i]||v
-    chip.onclick=()=>{
+    chip.onclick=e=>{
+      if(e.isTrusted)sound.fx('tap')
       row.querySelectorAll('button').forEach(b=>b.classList.toggle('picked',chip===b))
       choose(i)
     }
@@ -258,6 +277,7 @@ function hunt(socks){
   const hunter=picture(player,50,87,'min(33vw,22vh)')
   let serial=0,failures=0
   function peek(){
+    sound.fx('rustle')
     const turn=++serial
     const choices=shuffled([17,50,83])
     let left=socks&&level>0&&hits%3===1?2:1
@@ -297,7 +317,7 @@ function hunt(socks){
       if(turn!==serial)return
       clear()
       failures++
-      react(1)
+      if(failures===1)react(1)
       later(peek,350)
     },(motion?5600-level*350:8500)+Math.min(failures,3)*1200)
   }
@@ -322,7 +342,7 @@ function steal(){
     guard.style.opacity=looking?1:0
     sign.textContent=looking?'👀':'💤'
     const time=looking?rand(1800,2750):rand(4700,6200)-level*350
-    if(!looking)later(()=>sign.textContent='⏳',time-1100)
+    if(!looking)later(()=>{sign.textContent='⏳';sound.fx('rustle')},time-1100)
     later(turn,time)
   }
   function fill(){
@@ -346,6 +366,7 @@ function steal(){
           return
         }
         food.disabled=true
+        sound.fx('crunch')
         at(food,16,84)
         later(()=>food.remove(),320)
         move(thief,{scale:[1,1.14,1]},400)
@@ -373,7 +394,7 @@ function catchFood(){
   at(card,13,28)
   let cx=50,elapsed=0,items=[],wanted=0
   const arrow=make('div','warning',50,62,'↔')
-  swipe(stage,x=>{arrow.remove();cx=Math.max(10,Math.min(90,x));at(catcher,cx,85)})
+  swipe(stage,x=>{sound.fx('step');arrow.remove();cx=Math.max(10,Math.min(90,x));at(catcher,cx,85)})
   function spawn(){
     const x=rand(20,83)
     const kind=items.some(o=>o.kind===wanted)?1-wanted:wanted
@@ -392,6 +413,7 @@ function catchFood(){
         o.el.remove()
         o.y=110
         if(o.kind===wanted){
+          sound.fx('crunch')
           burst(x,70,'💛')
           move(catcher,{transform:['translateY(0)','translateY(-5vh)','translateY(0)']},400)
           if(hit())return false
@@ -436,6 +458,7 @@ function draw(){
   swipe(ctx.canvas,(x,y,last)=>{
     const a=x*14.4,b=y*11
     if(last&&Math.hypot(a-lastX,b-lastY)<(ink===4?15:36))return
+    sound.fx(ink===4?'rub':'step')
     ctx.save()
     ctx.translate(a,b)
     ctx.scale(1,ctx.canvas.clientWidth/ctx.canvas.clientHeight*1100/1440)
@@ -484,6 +507,7 @@ function scratch(){
   swipe(ctx.canvas,(a,b,last)=>{
     if(b<18||b>80)return
     if(last&&Math.abs(b-previous)<3)return
+    sound.fx('scratch')
     previous=b
     at(kitten,a,Math.min(85,b+19))
     const near=Math.abs(x-a)<13&&Math.abs(y-b)<13
@@ -511,6 +535,8 @@ function scrub(wrap,spots,tool,mark,done,passes=2,radius=10){
   hits=0
   meter()
   swipe(wrap,(x,y)=>{
+    sound.fx('comb')
+    sound.voice('purr')
     at(hand,x,y)
     let best=-1,d=radius
     spots.forEach(([a,b],i)=>{
@@ -555,6 +581,7 @@ function salon(){
     }
     request()
     const row=bar(choices,i=>{
+      sound.fx(i<3?'comb':'bubble')
       if(i<3){
         cut=i
         style.className='hair cut'+i

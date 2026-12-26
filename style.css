@@ -221,3 +221,23 @@ body:has(.seek) main{width:100%}
 #stage.cups .perch+.art{transition:left .4s,top .4s}
 #stage .shuffle{background:#ffde60;animation:shimmer .8s infinite alternate;padding-left:.3em}
 #stage .detective{touch-action:none}
+
+/* Sound stays within the game; the system volume is never changed. */
+#sound{position:absolute;z-index:7;top:max(4%,env(safe-area-inset-top));left:calc(max(4%,env(safe-area-inset-left)) + max(48px,10vmin) + 1.6vmin);width:max(42px,8.5vmin);aspect-ratio:1;border-radius:50%;border:.45vmin solid #fff9db;background:#fff3cf;color:#90432f;padding:1.55vmin;box-shadow:0 .7vmin #ae5839,0 .9vmin 1.3vmin #78382a50}
+#sound svg{display:block;width:100%;height:100%}
+#sound[aria-pressed=false] .waves,#sound[aria-pressed=true] .quiet{display:none}
+#sound[aria-pressed=false]{background:#e8dee3;color:#704558}
+#sound:active{transform:translateY(.5vmin)}
+main:has(#menu:not([hidden])) #sound{left:auto;right:max(3%,env(safe-area-inset-right));top:max(2%,env(safe-area-inset-top))}
+.pet{position:absolute;translate:-50% -50%;width:min(17vw,17vh);aspect-ratio:1;z-index:4;border-radius:50%}
+.pet .mood{position:static;width:100%;translate:none}
+@media(min-aspect-ratio:1.001){
+ main:has(#library:not([hidden])) #sound{left:calc(4% + max(24px,5vmin));translate:-50%;top:calc(max(4%,env(safe-area-inset-top)) + max(48px,10vmin) + 3vmin)}
+}
+@media(max-aspect-ratio:1){
+ main:has(#menu:not([hidden])) #sound{top:auto;bottom:max(5%,env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){
+ #sound{min-width:0;width:38px}
+ #stars{font-size:8vmin}
+}
