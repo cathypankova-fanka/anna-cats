@@ -2,7 +2,7 @@ const stage=$('stage'), shelf=$('library')
 const games=[
   ['Гонки','room','run',race,'🏁'],
   ['Поймай пятки!','bed','sock',feet,''],
-  ['Прятки','room','box0',null,''],
+  ['Прятки','room','hide',hideAndSeek,''],
   ['Грязные лапки','room','cat',draw,'🐾'],
   ['Диван','sofa','leap',scratch,'🪶'],
   ['Тихо, лапки!','kitchen','food1',steal,'👀'],
@@ -10,22 +10,22 @@ const games=[
   ['Причёски','room','cat',salon,'🎀'],
   ['Чистим зубки','bath','smile',teeth,'🪥'],
   ['Лови рыбку!','kitchen','food0',catchFood,''],
-  ['Где хвост?','bed','tail',tail,'']
+  ['Где хвост?','bed','tail',tail,''],
+  ['Кручу-верчу','kitchen','cup',cups,'']
 ]
 let mode,cat,other,session,frame
 const pct=n=>n+'%'
 const rand=(a,b)=>a+Math.random()*(b-a)
 const src=name=>name+'.webp'
 function reset(){
-  stage.onpointerdown=stage.onpointermove=stage.onlostpointercapture=null
+  stage.onpointerdown=stage.onpointermove=stage.onlostpointercapture=stage.onpointerup=null
   session?.abort()
   session=new AbortController()
   cancelAnimationFrame(frame)
   clearParty()
-  stop()
   stage.replaceChildren()
   stage.className=''; stage.inert=false; stage.onclick=null; stage.style.pointerEvents=''; document.querySelectorAll('.mood,.prize').forEach(el=>el.remove())
-  for(const id of ['boxes','hero','again','stars','library','stage']) $(id).hidden=true
+  for(const id of ['stars','library','stage']) $(id).hidden=true
   document.body.style.backgroundImage=''
   $('game').hidden=false
   $('home').ariaLabel='К играм'
@@ -41,9 +41,14 @@ function library(){
     const file=art==='cat'?player:art==='tail'?art+(1-cat):['run','leap','smile'].includes(art)?art+cat:art
     let medal='★'.repeat(saved(i))
     try{if(!medal&&localStorage.getItem('win-'+player+i)) medal='★★★'}catch{}
-    return '<button style="background-image:url('+src(bg)+')" data-game="'+i+'"><img src="'+src(file)+'" alt=""><i>'+icon+'</i><em>'+medal+'</em><b>'+name+'</b></button>'
+    const cover=art==='cup'?cupCover():art==='hide'?hideCover(other):src(file)
+    return '<button style="background-image:url('+src(bg)+')" data-game="'+i+'"><img src="'+cover+'" alt=""><i>'+icon+'</i><em>'+medal+'</em><b>'+name+'</b></button>'
   }).join('')
   shelf.querySelectorAll('button').forEach(el=>el.onclick=()=>start(+el.dataset.game))
+  const album=make('button','albumLink',0,0,'',shelf)
+  album.ariaLabel='Комната с наклейками'
+  album.innerHTML='<img alt="" src="prop2.webp"><b>Наклейки</b>'
+  album.onclick=stickerRoom
   const swap=make('button','swap',0,0,'',shelf)
   swap.innerHTML='<img alt="" src="'+src(other)+'"><b>⇄ '+names[other]+'</b>'
   swap.onclick=()=>document.querySelector('[data-cat='+other+']').click()
@@ -73,13 +78,7 @@ function start(i,step=saved(i)){
   document.body.style.backgroundImage='url("'+scenery(bg)+'")'
   stage.hidden=false
   meter()
-  if(play)play()
-  else{
-    $('boxes').hidden=false
-    stage.style.pointerEvents='none'
-    goal=3+level
-    round()
-  }
+  play()
 }
 function react(kind){
   if(kind!==2&&mode!==2&&motion){
@@ -87,7 +86,7 @@ function react(kind){
     word.previousElementSibling?.classList.contains('comic')&&word.previousElementSibling.remove()
     setTimeout(()=>word.remove(),960)
   }
-  for(const el of document.querySelectorAll('.art[data-file],#hero img')){
+  for(const el of document.querySelectorAll('.art[data-file]')){
     const file=el.dataset.file||player
     if([player,'run'+cat,'smile'+cat].includes(file))el.src=art(file,kind)
   }
@@ -111,17 +110,20 @@ function hit(){
 }
 function finish(win=true){
   if(locked)return
-  locked=busy=true
+  locked=true
   session.abort();session=new AbortController()
   cancelAnimationFrame(frame)
   stage.inert=true
   react(win?0:1)
+  const played=level
   if(win){
+    unlockSticker(mode,played)
     level++
     hits=0
     meter()
     try{
-      localStorage.setItem('round-'+player+mode,level%3)
+      const resume=level===3?0:Math.max(saved(mode),level)
+      localStorage.setItem('round-'+player+mode,resume)
       if(level===3)localStorage.setItem('win-'+player+mode,'1')
     }catch{}
     party()
@@ -131,15 +133,20 @@ function finish(win=true){
   face.src=mood.src
   face.alt=win?'Ура!':'Попробуем ещё раз?'
   const ribbon=make('div','ribbon',0,0,win?'★'.repeat(level):'↻',prize)
-  if(win&&level<3){
-    later(()=>start(mode,level),1900)
-  }else{
-    prize.classList.add('final')
-    ribbon.hidden=!win
-    const button=make('button','action',0,0,'↻',prize)
-    button.ariaLabel=win?'Играть сначала':'Повторить заезд'
-    button.onclick=()=>start(mode,level%3)
-    if(win&&[3,4,7].includes(mode)){
+  prize.classList.add('final')
+  ribbon.hidden=!win
+  const button=make('button','action',0,0,'↻',prize)
+  button.ariaLabel='Повторить этап'
+  button.onclick=()=>start(mode,played)
+  if(win){
+    const sticker=make('button','reward',0,0,'',prize)
+    sticker.ariaLabel='Открыть комнату с наклейками'
+    sticker.innerHTML='<img alt="" src="'+stickerArt(mode*3+played)+'">'
+    sticker.onclick=stickerRoom
+    const next=make('button','action next',0,0,level===3?'✓':'➜',prize)
+    next.ariaLabel=level===3?'Выбрать игру':'Следующий этап'
+    next.onclick=level===3?library:()=>start(mode,level)
+    if([3,4,7].includes(mode)){
       stage.inert=false
       prize.classList.add('mini')
     }
@@ -248,14 +255,15 @@ function race(){
   const hurdle=picture('prop0',95,72,'min(14vw,13vh)')
   const flag=make('span','flag',94,54,'🏁')
   const road=make('div','road',50,76)
-  let t=0,jump=0,cool=0,started=false,lead=0,next=2.4,index=0
-  const duration=22+level*5
-  const speed=34+level*9
+  let t=0,jump=0,cool=0,started=false,lead=0,next=3.5,index=0
+  const duration=36+level*6
+  const speed=24+level*4
+  const flight=1.38
   goal=duration
   const warning=make('div','warning',50,22,'🐾 ↑')
   function go(){
     if(locked)return
-    if(cool<=0){jump=.86;cool=1.14}
+    if(cool<=0){jump=flight;cool=1.6}
     if(started)return
     started=true;warning.remove()
     loop(dt=>{
@@ -263,8 +271,8 @@ function race(){
       cool=Math.max(0,cool-dt)
       jump=Math.max(0,jump-dt)
       paw.style.opacity=cool>0?.55:1
-      const lift=Math.sin(jump/.86*Math.PI)
-      const x=17+t/duration*61
+      const lift=Math.sin(jump/flight*Math.PI)
+      const x=17+t/duration*49
       const leadX=x+lead
       const remain=next-t
       at(me,leadX,69-20*lift)
@@ -272,14 +280,14 @@ function race(){
       at(hurdle,leadX+speed*remain,72)
       hurdle.hidden=next>duration
       road.style.backgroundPositionX=(-t*140)+'px'
-      paw.classList.toggle('ready',remain<.69&&remain>.16)
+      paw.classList.toggle('ready',remain<1.17&&remain>.16&&next<=duration)
       if(remain<=0){
         const good=lift>.28
         react(good?0:1)
         burst(leadX,60,good?'✨':'💫')
         lead=Math.max(-11,Math.min(10,lead+(good?3.5:-[2,3,4][level])))
         if(!good)move(me,{rotate:['0deg','-24deg','12deg','0deg']},480)
-        next+=rand(2.3,3.8)-level*.18
+        next+=rand(3.2,4.7)
         hurdle.src=src(['prop0','prop1','prop3','box0'][++index%4])
         document.body.style.backgroundImage='url("'+scenery(['room','kitchen','bed'][Math.floor(t/duration*3)%3])+'")'
       }
@@ -297,15 +305,15 @@ function race(){
 function feet(){hunt(true)}
 function tail(){hunt(false)}
 function hunt(socks){
-  goal=6+level*2
+  goal=8+level*2
   if(socks)make('div','sheet',50,25).style.backgroundImage='url("'+scenery('bed')+'")'
   const hunter=picture(player,50,87,'min(33vw,22vh)')
   let serial=0,failures=0
   function peek(){
     const turn=++serial
-    const choices=[17,50,83].sort(()=>Math.random()-.5)
+    const choices=shuffled([17,50,83])
     let left=socks&&level>0&&hits%3===1?2:1
-    const total=Math.min(3,left+level)
+    const total=Math.min(3,left+level+(hits>=3?1:0))
     const group=[]
     function clear(){
       serial++
@@ -314,7 +322,7 @@ function hunt(socks){
     for(let i=0;i<total;i++){
       const x=choices[i],y=socks?54:rand(34,63)
       const right=i<left
-      const file=right?(socks?'sock':'tail'+(1-cat)):['prop1','prop3','prop0'][i%3]
+      const file=right?(socks?'sock':'tail'+(1-cat)):choose(['prop1','prop3','prop0','prop2'])
       const obj=toy(file,x,y,right&&socks?'min(26vw,22vh)':'min(29vw,25vh)',right?(socks?'Пятка':'Хвост'):'Игрушка')
       group.push(obj)
       if(right)obj.classList.add(socks?'wiggle':'plume')
@@ -334,7 +342,7 @@ function hunt(socks){
         failures=0
         if(--left>0)return
         clear()
-        if(!hit())later(peek,680)
+        if(!hit())later(peek,1100)
       }
     }
     later(()=>{
@@ -343,7 +351,7 @@ function hunt(socks){
       failures++
       react(1)
       later(peek,350)
-    },(motion?3300-level*730:6000)+Math.min(failures,3)*600)
+    },(motion?5600-level*350:8500)+Math.min(failures,3)*1200)
   }
   peek()
 }
@@ -358,25 +366,25 @@ function steal(){
   const thief=picture(player,16,85,'min(29vw,26vh)')
   const card=orderCard()
   let looking=false,wanted=0,foods=[],remaining=0
-  goal=6+level*2
+  goal=8+level*2
   function turn(){
     if(locked)return
     looking=!looking
     guard.style.transform=looking?'':'translateY(60%) rotate(25deg)'
     guard.style.opacity=looking?1:0
     sign.textContent=looking?'👀':'💤'
-    const time=looking?rand(1350,2350):rand(2900,3800)-level*440
-    if(!looking)later(()=>sign.textContent='⏳',time-680)
+    const time=looking?rand(1800,2750):rand(4700,6200)-level*350
+    if(!looking)later(()=>sign.textContent='⏳',time-1100)
     later(turn,time)
   }
   function fill(){
     foods.forEach(el=>el.remove())
     foods=[]
     const count=3+level
-    const offset=Math.floor(rand(0,2))
+    const menu=shuffled([0,1,0,1,1]).slice(0,count)
     remaining=count
     for(let i=0;i<count;i++){
-      const kind=(offset+i)%2
+      const kind=menu[i]
       const x=12+76*i/(count-1)
       const food=toy('food'+kind,x,64+i%2*9,'min(19vw,20vh)',kind?'Креветка':'Рыбка')
       foods.push(food)
@@ -411,7 +419,7 @@ function steal(){
   fill()
 }
 function catchFood(){
-  goal=7+level*2
+  goal=8+level*2
   const catcher=picture(player,50,85,'min(33vw,28vh)')
   const card=orderCard()
   at(card,13,28)
@@ -427,9 +435,9 @@ function catchFood(){
   }
   loop(dt=>{
     elapsed-=dt
-    if(elapsed<=0){spawn();elapsed=1.7-level*.32}
+    if(elapsed<=0){spawn();elapsed=2.25-level*.18}
     for(const o of items){
-      o.y+=dt*(22+level*6)
+      o.y+=dt*(15+level*2.5)
       const x=o.x+level*5*Math.sin(o.phase+o.y/15)
       at(o.el,x,o.y)
       if(o.y>71&&Math.abs(cx-x)<13){
