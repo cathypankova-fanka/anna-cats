@@ -195,6 +195,7 @@ function hideAndSeek(onFound){
   session.signal.addEventListener('abort',()=>observer.disconnect())
   function hint(){
     if(busy||locked)return
+    sound.voice('trill',hiddenCat)
     const id=++hintId,el=chosen.el
     el.classList.add('look')
     move(hero,{rotate:['0deg','-12deg','7deg','0deg']},480)
@@ -234,6 +235,7 @@ function hideAndSeek(onFound){
   }
   function inspect(item){
     if(locked||busy||drag||item.el.disabled)return
+    sound.fx('rustle')
     const el=item.el
     busy=true
     if(item!==chosen){
@@ -249,6 +251,7 @@ function hideAndSeek(onFound){
       return
     }
     previous={x:el.offsetLeft,y:el.offsetTop}
+    sound.voice('meow',hiddenCat)
     el.classList.add('caught')
     el.querySelector('.clue').remove()
     hero.hidden=true
@@ -269,6 +272,7 @@ function hideAndSeek(onFound){
   }
   hero.onpointermove=e=>{
     if(drag?.id!==e.pointerId)return
+    sound.fx('step')
     hero.style.transform='translate('+(e.clientX-drag.x)+'px,'+(e.clientY-drag.y)+'px)'
   }
   hero.onpointerup=e=>{
@@ -370,6 +374,8 @@ function cups(){
     begin.onclick=()=>{
       if(begin.hidden)return
       begin.hidden=true
+      sound.fx('tap')
+      later(()=>sound.fx('clink'),420)
       items.forEach(el=>el.classList.remove('lift'))
       snack.classList.remove('shine')
       later(()=>{
@@ -382,6 +388,7 @@ function cups(){
   }
   function mix(remaining,previous){
     if(!remaining){
+      sound.fx('spark')
       at(snack,positions[items.indexOf(winner)],66)
       items.forEach(el=>el.disabled=false)
       ready=true
@@ -398,6 +405,7 @@ function cups(){
     const fake=level===2&&remaining===3&&!misses&&motion
     const speed=[1600,1340,1140][level]+Math.min(3,misses)*200
     const time=speed+(b-a-1)*180
+    sound.fx('slide')
     ;[a,b].forEach((index,n)=>{
       const el=items[index]
       const from=pct(positions[index]),to=pct(positions[n?a:b])
@@ -411,6 +419,7 @@ function cups(){
       items[b].getAnimations().forEach(anim=>anim.cancel())
       if(!fake)[items[a],items[b]]=[items[b],items[a]]
       place()
+      sound.fx('clink')
       later(()=>mix(remaining-1,pair),160)
     },time)
   }
@@ -423,6 +432,7 @@ function cups(){
     last=items.indexOf(winner)
     snack.hidden=false
     picked.classList.add('lift')
+    sound.fx('clink')
     perch.hidden=false
     at(opponent,34,28)
     pose(right?1:0)
@@ -432,12 +442,13 @@ function cups(){
       burst(positions[last],58,'✨')
       later(()=>{
         snack.classList.add('eaten')
+        sound.fx('crunch')
         at(snack,50,89)
         move(seeker,{scale:[1,1.18,1]},480)
       },610)
     }else{
       misses++
-      later(()=>{winner.classList.add('lift');snack.classList.add('shine')},710)
+      later(()=>{sound.fx('clink');winner.classList.add('lift');snack.classList.add('shine')},710)
     }
     later(()=>{
       if(right&&hit())return
@@ -479,6 +490,7 @@ function unlockSticker(game,step){
 }
 function stickerRoom(){
   reset()
+  sound.fx('spark')
   mode=games.length
   stage.hidden=false
   stage.className='album'
@@ -508,6 +520,7 @@ function stickerRoom(){
   let drag
   function begin(e,id,el){
     if(drag||!e.isPrimary)return
+    sound.fx('rustle')
     stage.setPointerCapture(e.pointerId)
     drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,el}
     if(el)stage.append(el)
@@ -531,6 +544,7 @@ function stickerRoom(){
   }
   stage.onlostpointercapture=()=>{
     if(!drag)return
+    sound.fx('bubble')
     if(!drag.el){
       const el=stage.querySelector('.stuck[data-id="'+drag.id+'"]')
       if(el){stage.append(el);move(el,{scale:[1,1.4,1]},550)}
@@ -544,6 +558,7 @@ function stickerRoom(){
   }
   let page=0
   function display(){
+    sound.fx('tap')
     strip.replaceChildren()
     const back=make('button','page',0,0,'‹',strip)
     back.ariaLabel='Назад'

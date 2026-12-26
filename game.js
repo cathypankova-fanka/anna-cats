@@ -7,6 +7,7 @@ document.querySelectorAll('[data-cat]').forEach(button=>button.onclick=()=>{
   $('menu').hidden = true
   $('game').hidden = false
   library()
+  sound.voice('hello')
 })
 function clearParty(){
   document.querySelectorAll('.spark').forEach(el=>el.remove())

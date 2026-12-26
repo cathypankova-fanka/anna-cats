@@ -44,17 +44,20 @@ function race(){
   meter()
   function lane(i){
     if(locked||state.finished)return
+    if(i!==state.lane)sound.fx(i<0||i>2?'bounce':'slip')
     state.lane=Math.max(0,Math.min(2,i))
     rows.forEach((row,n)=>row.classList.toggle('selected',n===state.lane))
   }
   lane(1)
   function leap(){
-    if(!state.jump)state.jump=flight
+    if(!state.jump){state.jump=flight;sound.fx('jump')}
   }
   function run(){
     if(locked||state.finished)return
     if(state.started){leap();return}
     state.started=true
+    sound.voice('trill')
+    sound.fx('rush')
     help.remove()
     jumpButton.textContent='🐾'
     jumpButton.ariaLabel='Прыгнуть'
@@ -112,6 +115,7 @@ function race(){
     if(good){
       state.stars+=choice.mouse?2:1
       if(state.stars>=3){
+        sound.fx('rush')
         state.stars-=3
         state.boost=2.4
         gain+=4
@@ -120,10 +124,11 @@ function race(){
       showStars()
       react(0)
     }else if(missed){
+      sound.fx('bounce')
       react(1)
       burst(25,lanes[state.lane],'💫')
       move(runner,{rotate:['0deg','-24deg','10deg','0deg']},540)
-    }else if(choice)burst(26,lanes[state.lane],'✨')
+    }else if(choice){sound.fx('spark');burst(26,lanes[state.lane],'✨')}
     if(rivalTrip)move(opponent,{rotate:['0deg','-24deg','0deg']},620)
     state.lead=Math.min(13,Math.max(-13,state.lead+gain))
     objects.forEach(o=>o.el.remove())
@@ -144,8 +149,15 @@ function race(){
     spawn()
     return true
   }
+  let stride=0
   function tick(dt){
     elapsed+=dt
+    stride-=dt
+    if(stride<=0&&state.jump===0){
+      sound.fx('run')
+      stride=state.boost>0?.25:.35
+    }
+    if(state.jump>0&&state.jump<=dt)sound.fx('step')
     state.jump=Math.max(0,state.jump-dt)
     state.boost=Math.max(0,state.boost-dt)
     const remaining=gap-elapsed
