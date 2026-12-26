@@ -116,3 +116,43 @@ h1{top:12%;font-size:11.2vw}
 body:has(#stage:not([hidden])){background-size:cover}
 #stage .sheet{background-size:cover;background-position:center 55%}
 #stage .replay{width:max(46px,10vmin)}
+.mood,.prize{position:absolute;translate:-50% -50%;pointer-events:none;z-index:4}
+.mood{width:min(17vw,17vh);border-radius:50%;background:#fff3cb;border:.6vmin solid white;box-shadow:0 .7vmin #af6238;animation:float 3s ease-in-out infinite alternate}
+.prize{background:#ffefd2;border:1vmin solid #fff;border-radius:35%;width:min(57vw,48vh);padding:2vmin;box-shadow:0 1vmin #bb5939,0 0 0 150vmax #30132b55;animation:appear .43s both;text-align:center}
+.prize.final{pointer-events:auto}
+.prize.mini{inset:auto 2% 20% auto!important;translate:0;width:auto;padding:0;box-shadow:none;background:none;border:none}
+.prize.mini img,.prize.mini .ribbon{display:none}
+.ribbon{font:bold 9vmin sans-serif;color:#fba716;text-shadow:0 .45vmin #963811}
+.prize .action{background:#148c90;border:.7vmin solid white;border-radius:50%;color:white;font:bold 9vmin sans-serif;width:max(52px,14vmin);aspect-ratio:1}
+.track{width:26vmin;height:1.9vmin;background:#94463488;border:.32vmin solid white;margin:auto;border-radius:2em;overflow:hidden}
+.track div{height:100%;background:#ffc422}
+#library em{color:#ffd847;text-shadow:0 2px 3px #661729;font-weight:bold}
+#stage .order{border:.7vmin solid #fff;border-radius:40%;background:#fff1cf;padding:1vmin;z-index:1}
+#stage .fall{transition:none;animation:spin 4s infinite linear}
+#stage .ready,.suggest,.guide.pulse{outline:1vmin solid #ffca24;animation:call .68s infinite alternate}
+#stage .decoy,.float,.mouse{animation:float 1s infinite alternate}
+#stage .guide{color:white;pointer-events:none;border:.4vmin dashed white;border-radius:50%;font-size:3.7vmin;padding:.2vmin;opacity:.8}
+.road{pointer-events:none;width:110%;height:2vh;z-index:-1;background:repeating-linear-gradient(110deg,#fff8 0 28px,transparent 28px 54px)}
+.racing{isolation:isolate}
+.showCat .slot img{transform:translateY(38%);transition:transform .26s}
+.box.showCat .slot img[src^="prop"]{transform:translateY(19%)}
+#stage .wish{z-index:1;background:#fff2ce;border-radius:3em;border:.65vmin solid white;font-size:6vmin;padding:0 2vmin;pointer-events:none}
+#stage .mouth .dot{font-size:5.5cqw}
+.bubble{border:.45vmin solid #fff9;border-radius:50%;width:7vmin;aspect-ratio:1;background:radial-gradient(circle at 30% 23%,white 4%,transparent 14%,#a7f6ff44 61%,#ffb3fcaa);pointer-events:none;animation:rise 5s infinite linear}
+.spark{z-index:4}
+@keyframes rise{to{transform:translateY(-65vh);opacity:0}}
+@keyframes float{to{transform:translateY(-1.5vmin) rotate(-5deg)}}
+@keyframes spin{to{rotate:360deg}}
+@keyframes call{to{scale:1.14;filter:drop-shadow(0 0 1vmin #fff)}}
+@keyframes appear{from{scale:.3;opacity:0}70%{scale:1.08}to{scale:1;opacity:1}}
+.warning{background:#fff7d9;color:#914332;padding:.5vmin 2vmin;border-radius:4vmin;font:bold 6vmin sans-serif;pointer-events:none;animation:call .8s infinite alternate}
+.rub{animation:rub .55s infinite alternate}
+@keyframes rub{to{transform:translateX(.8vmin) scale(1.15);filter:drop-shadow(0 0 1vmin white)}}
+#stage .sheet{background-position:center bottom}
+#stage .order{animation:float 1.7s ease-in-out infinite alternate}
+#stage .flag{pointer-events:none}
+#stage .guide{border-radius:50%;width:5vmin;aspect-ratio:1;display:grid;place-items:center;line-height:1;font-size:2.7vmin}
+.comic{pointer-events:none;z-index:4;font:1000 min(6vw,6vh) ui-rounded,sans-serif;white-space:nowrap;color:#a52c50;-webkit-text-stroke:.13em #fffce9;paint-order:stroke fill;rotate:-12deg;animation:whoop 1s both}
+@keyframes whoop{0%{scale:0}30%{scale:1.24}72%{scale:1}100%{opacity:0;transform:translateY(-3vh)}}
+.chip.suggest{animation:shimmer .66s infinite alternate}
+@keyframes shimmer{to{box-shadow:0 0 2vmin 1vmin #ffbf18;outline-color:white}}
