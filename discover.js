@@ -81,9 +81,12 @@ function tinyThings(){
   goal=wanted.length
   meter()
   const stock=[...furniture.map(f=>svg('0 0 160 140',f[3])),...Array.from({length:8},(_,n)=>funnyAnimal(n)),art('sock'),art('tail0'),art('tail1')]
-  // Keep the pile tiny even on wide screens. Reflow these same items on rotation.
-  const pitch=[14,12,10][level]*clampTo(Math.min(board.clientWidth,board.clientHeight)/460,1,1.22)
-  const count=clampTo(Math.round(board.clientWidth*board.clientHeight/(pitch*pitch)),540,8000)
+  // Average the two tile sizes, then fit that spacing to the board.
+  const area=board.clientWidth*board.clientHeight
+  const largePitch=Math.sqrt(area/[108,156,216][level])
+  const smallPitch=[14,12,10][level]*clampTo(Math.min(board.clientWidth,board.clientHeight)/460,1,1.22)
+  const pitch=(largePitch+smallPitch)/2
+  const count=Math.max(playthings.length,Math.round(area/(pitch*pitch)))
   const pieces=shuffled([...playthings.map(t=>t.url),...Array.from({length:count-playthings.length},()=>choose(stock))])
   const images=new Map()
   const fields=pieces.map(url=>{
@@ -161,7 +164,7 @@ function tinyThings(){
     lens.style.width=radius*2+'px'
     for(const [el,a,b] of [[paper,w,h],[zoom,radius*2,radius*2]]){
       // Draw the lens directly from the vector art, never from the tiny preview.
-      const ratio=el===paper ? .8 : Math.min(2,devicePixelRatio)
+      const ratio=Math.min(el===paper ? 1.25 : 2,devicePixelRatio)
       el.width=Math.round(a*ratio);el.height=Math.round(b*ratio)
       el.getContext('2d').scale(ratio,ratio)
     }
