@@ -78,7 +78,10 @@ function tinyThings(){
   goal=wanted.length
   meter()
   const stock=[...furniture.map(f=>svg('0 0 160 140',f[3])),...Array.from({length:8},(_,n)=>funnyAnimal(n)),art('sock'),art('tail0'),art('tail1')]
-  const pieces=shuffled([...playthings.map(t=>t.url),...Array.from({length:[99,147,207][level]},()=>choose(stock))])
+  // Keep the pile tiny even on wide screens. Reflow these same items on rotation.
+  const pitch=[14,12,10][level]*clampTo(Math.min(board.clientWidth,board.clientHeight)/460,1,1.22)
+  const count=clampTo(Math.round(board.clientWidth*board.clientHeight/(pitch*pitch)),540,8000)
+  const pieces=shuffled([...playthings.map(t=>t.url),...Array.from({length:count-playthings.length},()=>choose(stock))])
   const images=new Map()
   const fields=pieces.map(url=>{
     if(!images.has(url)){
@@ -88,11 +91,13 @@ function tinyThings(){
     }
     return {img:images.get(url),id:wanted.findIndex(t=>t.url===url),dx:rand(-.09,.09),dy:rand(-.1,.1),angle:rand(-.4,.4),scale:rand(.8,1)}
   })
-  let w,h,unit,radius,hover,dwell,trail,loaded=false
+  const targets=fields.filter(f=>f.id>=0)
+  let w,h,rows,unit,radius,zoomFactor,hover,dwell,trail,loaded=false
+  const rowStart=row=>Math.floor(row*fields.length/rows)
   const samples=taskStrip(wanted,i=>{
-    const f=fields.find(o=>o.id===i)
+    const f=targets.find(o=>o.id===i)
     const ring=inside(board,'div','hintRing')
-    at(ring,clampTo(f.x/w*100,9,91),clampTo(f.y/h*100,10,90))
+    at(ring,f.x/w*100,f.y/h*100)
     later(()=>ring.remove(),2100)
   })
   function render(ctx,x,y,m,sizeX,sizeY){
@@ -102,8 +107,13 @@ function tinyThings(){
     ctx.translate(sizeX/2,sizeY/2)
     ctx.scale(m,m)
     ctx.translate(-x,-y)
-    for(const f of fields){
-      if(Math.abs(x-f.x)>sizeX/(2*m)+unit||Math.abs(y-f.y)>sizeY/(2*m)+unit)continue
+    // Only visit the rows under the moving lens. The full board stays cached.
+    const halfHeight=sizeY/(2*m)+unit
+    const first=rowStart(Math.max(0,Math.floor((y-halfHeight)*rows/h)))
+    const end=rowStart(Math.min(rows,Math.ceil((y+halfHeight)*rows/h)))
+    for(let i=first;i<end;i++){
+      const f=fields[i]
+      if(Math.abs(x-f.x)>sizeX/(2*m)+unit)continue
       const d=unit*f.scale
       ctx.save()
       ctx.translate(f.x,f.y)
@@ -131,33 +141,38 @@ function tinyThings(){
     at(lens,x/w*100,y/h*100)
     at(dot,p.x/w*100,p.y/h*100)
     dot.hidden=!drag
-    render(zoom.getContext('2d'),p.x,p.y,Math.max(2.35,radius*.98/unit),radius*2,radius*2)
+    render(zoom.getContext('2d'),p.x,p.y,zoomFactor,radius*2,radius*2)
   }
   function layout(){
     if(!loaded||!board.isConnected)return
     w=board.clientWidth;h=board.clientHeight
-    const cols=Math.round(Math.sqrt(fields.length*w/h)),rows=Math.ceil(fields.length/cols)
-    unit=Math.min(w/cols,h/rows)
-    radius=Math.min(w,h)*.195
+    rows=Math.max(1,Math.round(Math.sqrt(fields.length*h/w)))
+    unit=Math.min(w/Math.ceil(fields.length/rows),h/rows)
+    radius=Math.min(w*.23,h*.26,150)
+    zoomFactor=clampTo(radius*.57/unit,3,6)
     lens.style.width=radius*2+'px'
-    const ratio=Math.min(2,devicePixelRatio)
     for(const [el,a,b] of [[paper,w,h],[zoom,radius*2,radius*2]]){
+      // Draw the lens directly from the vector art, never from the tiny preview.
+      const ratio=el===paper ? .8 : Math.min(2,devicePixelRatio)
       el.width=Math.round(a*ratio);el.height=Math.round(b*ratio)
       el.getContext('2d').scale(ratio,ratio)
     }
-    fields.forEach((f,i)=>{
-      const row=Math.floor(i/cols),count=Math.min(cols,fields.length-row*cols)
-      f.x=(i%cols+.5+f.dx)*w/count
-      f.y=(row+.5+f.dy)*h/rows
-    })
+    for(let row=0;row<rows;row++){
+      const first=rowStart(row),end=rowStart(row+1)
+      for(let i=first;i<end;i++){
+        const f=fields[i]
+        f.x=(i-first+.5+f.dx)*w/(end-first)
+        f.y=(row+.5+f.dy)*h/rows
+      }
+    }
     paint()
     const distance=f=>Math.hypot(f.x-w*.5,f.y-h*.48)
     look(fields.reduce((a,b)=>distance(a)<distance(b)?a:b),false)
   }
   function nearest(p){
-    let best,d=Math.max(15,unit*.62)
-    for(const f of fields){
-      if(f.found||f.id<0)continue
+    let best,d=Math.min(radius*.8/zoomFactor,Math.max(14,unit*.8))
+    for(const f of targets){
+      if(f.found)continue
       const gap=Math.hypot(p.x-f.x,p.y-f.y)
       if(gap<d){best=f;d=gap}
     }
