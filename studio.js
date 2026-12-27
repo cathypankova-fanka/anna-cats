@@ -3,7 +3,7 @@ function liquid(){
   adventure(4+level,({field,node,img,button,guide,drag,fx,win,oops,delay,round})=>{
     const shapes=['jar','box','f1','f2','pot','f6']
     const set=shuffled(shapes).slice(0,3+level)
-    const layouts=[[22,30],[76,30],[50,62],[17,63],[84,63]]
+    const layouts=[[22,25],[76,25],[50,46],[17,58],[84,58]]
     const bins=set.map((id,i)=>{
       const [x,y]=layouts[i],el=img(id,x,y,23)
       return {id,x,y,el}
@@ -225,8 +225,8 @@ function castle(){
     let built=0,busy=false,selected=0,page=0
     const tasks=shuffled(ids.slice(0,5+2*level)).slice(0,3+level)
     const cats=[img(player,16,68,14,'top'),img(other,83,68,14,'top')]
-    const go=node('go',88,5,'▶','button')
-    const erase=node('go',12,5,'↶','button')
+    const go=node('go',81,5,'▶','button')
+    const erase=node('go',19,5,'↶','button')
     const undo=[]
     function put(i,key){
       parts[i]?.remove();delete parts[i]

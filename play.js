@@ -326,10 +326,28 @@ function bar(items,choose){
   })
   return row
 }
-function canvas(){
+function drawingSurface(paint){
   const sheet=make('canvas','paper',50,50)
   sheet.width=1440;sheet.height=1100
-  return sheet.getContext('2d')
+  const ctx=sheet.getContext('2d'),marks=[]
+  let ratio
+  function render([x,y,...args]){
+    ctx.save()
+    ctx.translate(x*14.4,y*11)
+    ctx.scale(1,ratio)
+    paint(ctx,...args)
+    ctx.restore()
+  }
+  // Repaint in screen proportions without replaying hits or sounds.
+  function fit(){
+    if(!sheet.clientHeight||!sheet.clientWidth)return
+    ratio=sheet.clientWidth/sheet.clientHeight*sheet.height/sheet.width
+    ctx.clearRect(0,0,sheet.width,sheet.height)
+    marks.forEach(render)
+  }
+  fit()
+  watchSize(sheet,fit)
+  return {sheet,stamp(...mark){marks.push(mark);render(mark)}}
 }
 function model(file){
   const wrap=make('div','model',50,50)
@@ -494,7 +512,7 @@ function catchFood(){
 }
 function draw(){
   stage.className='floor'
-  const ctx=canvas(), kitten=picture(player,50,73,'min(20vw,18vh)')
+  const kitten=picture(player,50,73,'min(20vw,18vh)')
   const inks=['#74412d','#d73365','#147eaa','#f9b020','🧽']
   let ink=0,lastX,lastY
   const row=bar(inks,i=>ink=i)
@@ -522,22 +540,24 @@ function draw(){
     }
   }
   cue()
-  swipe(ctx.canvas,(x,y,last)=>{
-    const a=x*14.4,b=y*11
-    if(last&&Math.hypot(a-lastX,b-lastY)<(ink===4?15:36))return
-    sound.fx(ink===4?'rub':'step')
-    ctx.save()
-    ctx.translate(a,b)
-    ctx.scale(1,ctx.canvas.clientWidth/ctx.canvas.clientHeight*1100/1440)
-    ctx.rotate(Math.atan2(b-lastY,a-lastX)+Math.PI/2||0)
-    ctx.fillStyle=inks[ink]
-    if(ink===4){
+  const {sheet,stamp}=drawingSurface((ctx,color,angle)=>{
+    ctx.rotate(angle)
+    if(color===4){
       ctx.globalCompositeOperation='destination-out'
       ctx.beginPath();ctx.arc(0,0,85,0,7);ctx.fill()
     }else{
+      ctx.fillStyle=inks[color]
       for(const [u,v,r] of [[0,10,19],[-24,-6,8],[-10,-21,9],[10,-21,9],[24,-6,8]]){
         ctx.beginPath();ctx.arc(u,v,r,0,7);ctx.fill()
       }
+    }
+  })
+  swipe(sheet,(x,y,last)=>{
+    const a=x*14.4,b=y*11
+    if(last&&Math.hypot(a-lastX,b-lastY)<(ink===4?15:36))return
+    sound.fx(ink===4?'rub':'step')
+    stamp(x,y,ink,Math.atan2(b-lastY,a-lastX)+Math.PI/2||0)
+    if(ink!==4){
       markers.forEach((dot,i)=>{
         if(dot.hidden||Math.hypot(path[i][0]-x,path[i][1]-y)>5)return
         if(ink!==+dot.dataset.color){
@@ -550,13 +570,19 @@ function draw(){
         cue()
       })
     }
-    ctx.restore()
     at(kitten,x,Math.max(14,y-12))
     lastX=a;lastY=b
   })
 }
 function scratch(){
-  const ctx=canvas()
+  const {sheet,stamp}=drawingSurface(ctx=>{
+    for(const d of [-33,0,33]){
+      ctx.beginPath();ctx.moveTo(d,-29)
+      ctx.quadraticCurveTo(d-26,23,d-18,73)
+      ctx.strokeStyle='#123343';ctx.lineWidth=12;ctx.stroke()
+      ctx.strokeStyle='#ffedc7';ctx.lineWidth=5;ctx.stroke()
+    }
+  })
   const kitten=picture(player,50,83,'min(33vw,26vh)')
   goal=5+level*2
   let x,y,strokes=0,previous=0
@@ -571,19 +597,14 @@ function scratch(){
   }
   scurry()
   const arrow=make('div','warning',50,22,'🐾 ↕')
-  swipe(ctx.canvas,(a,b,last)=>{
+  swipe(sheet,(a,b,last)=>{
     if(b<18||b>80)return
     if(last&&Math.abs(b-previous)<3)return
     sound.fx('scratch')
     previous=b
     at(kitten,a,Math.min(85,b+19))
     const near=Math.abs(x-a)<13&&Math.abs(y-b)<13
-    for(const d of [-33,0,33]){
-      ctx.beginPath();ctx.moveTo(a*14.4+d,b*11-29)
-      ctx.quadraticCurveTo(a*14.4+d-26,b*11+23,a*14.4+d-18,b*11+73)
-      ctx.strokeStyle='#123343';ctx.lineWidth=12;ctx.stroke()
-      ctx.strokeStyle='#ffedc7';ctx.lineWidth=5;ctx.stroke()
-    }
+    stamp(a,b)
     if(!near||locked)return
     arrow.remove()
     burst(a,b,'🪶')

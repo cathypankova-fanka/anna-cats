@@ -449,7 +449,7 @@ function flight(){
     const strings=pathLayer(field)
     const kitty=img(player,23,60,19)
     const balls=Array.from({length:5},(_,i)=>{
-      const el=img('balloon',23,30,12)
+      const el=img('balloon',23,30,10.5)
       el.style.filter='hue-rotate('+i*57+'deg)'
       el.classList.add('draggable')
       el.onclick=()=>{if(count>1){adjust(-1);fx(23,y-13,'💥','pop')}}
@@ -471,9 +471,9 @@ function flight(){
     }
     function spawn(){
       const target=choose([34,49,65])
-      const candy=img('star',94,target,13,'focus')
-      const cloud=img('z7',94,target<50?69:30,13,'bob')
-      cargo.push({candy,cloud,x:94,target})
+      const candy=img('star',92,target,13,'focus')
+      const cloud=img('z7',92,target<50?69:30,13,'bob')
+      cargo.push({candy,cloud,x:92,target})
     }
     function prompt(){guide('Собери  '+points+' / '+total,['star'])}
     spawn();prompt()
@@ -485,7 +485,7 @@ function flight(){
       let threads=''
       balls.forEach((el,i)=>{
         el.hidden=i>=count
-        const x=23+(i-(count-1)/2)*5+Math.sin(time+i)
+        const x=23+(i-(count-1)/2)*8+Math.sin(time+i)
         const top=y-13-(i%2)*4
         at(el,x,top)
         if(!el.hidden)threads+=linePath([[x,top+3],[23,y]],'#843454',.43)
@@ -571,7 +571,7 @@ function escapeMouse(){
 function fishing(){
   adventure(3+level,({field,guide,node,img,drag,fx,win,oops,feel,animate,round})=>{
     field.classList.add('pond')
-    const kitty=img(player,50,20,20)
+    const kitty=img(player,50,22,16)
     const rope=pathLayer(field)
     const paw=img('paw',50,33,12,'top')
     const fish=Array.from({length:4+level},(_,i)=>{

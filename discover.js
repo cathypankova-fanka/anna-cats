@@ -255,6 +255,7 @@ function torchHunt(){
   for(let n=0;n<goal/2;n++)inside(bulbs,'i','')
   meter()
   let places,cats,beam,waiting=false,active=false,dwell=0,under,previous=[]
+  let beamX,beamY
   function hint(i){
     if(waiting)return
     sound.voice('meow',who[i])
@@ -265,7 +266,9 @@ function torchHunt(){
   }
   function aim(p){
     const w=room.clientWidth,h=room.clientHeight
+    if(!w||!h)return
     const x=p.x/w*100,y=p.y/h*100
+    beamX=x;beamY=y
     shade.style.setProperty('--beam',beam+'px at '+x+'% '+y+'%')
     at(torch,x,y)
     torch.style.scale=x>72?'-1 1':'1'
@@ -282,6 +285,7 @@ function torchHunt(){
   }
   function layout(){
     const w=room.clientWidth,h=room.clientHeight
+    if(!w||!h)return
     beam=Math.min(w,h)*[.24,.21,.18][level]
     const cols=Math.round(Math.sqrt(places.length*w/h)),rows=Math.ceil(places.length/cols)
     const size=Math.min(w/cols,h/rows)
@@ -293,9 +297,10 @@ function torchHunt(){
       f.size=size*.91
       f.el.style.width=f.size+'px'
     })
-    aim({x:w*.5,y:h*.51})
+    aim({x:w*beamX/100,y:h*beamY/100})
   }
   function nextRoom(){
+    beamX=50;beamY=51
     props.replaceChildren()
     shade.replaceChildren()
     room.classList.remove('lit')
@@ -414,11 +419,27 @@ function bowChase(){
   }
   function layout(){
     const a=floor.clientWidth,b=floor.clientHeight
-    x=w?x*a/w:a*.28;y=h?y*b/h:b*.71
-    bx=w?bx*a/w:a*.68;by=h?by*b/h:b*.4
-    tx=bx;ty=by;vx=0;vy=0;pounce=null
+    if(!a||!b||(w===a&&h===b))return
+    if(!w){
+      w=a;h=b;u=Math.min(w,h)
+      x=w*.28;y=h*.71
+      tx=bx=w*.68;ty=by=h*.4
+      resetChase()
+      return
+    }
+    // Keep the current paw, chase and jump when the play area changes shape.
+    const sx=a/w,sy=b/h
+    x*=sx;y*=sy;bx*=sx;by*=sy
+    tx*=sx;ty*=sy;vx*=sx;vy*=sy
+    lastX*=sx;lastY*=sy
+    target.a*=sx;target.b*=sy
+    if(pounce){
+      pounce.x*=sx;pounce.y*=sy
+      pounce.toX*=sx;pounce.toY*=sy
+    }
+    moved*=Math.min(a,b)/u
     w=a;h=b;u=Math.min(w,h)
-    resetChase()
+    place(marker,target.a,target.b)
   }
   layout()
   watchSize(floor,layout)
