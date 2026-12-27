@@ -53,7 +53,7 @@ function reset(){
   $('game').hidden=false
   $('home').ariaLabel='К играм'
 }
-let shelfPage=0
+let shelfPosition
 function library(){
   reset()
   mode=-1
@@ -61,35 +61,48 @@ function library(){
   other=cat?'mashka':'silly'
   $('home').ariaLabel='Выбрать кота'
   shelf.hidden=false
-  const pages=Math.ceil(games.length/12)
-  shelf.innerHTML=games.slice(shelfPage*12,shelfPage*12+12).map(([name,bg,art,fn,icon=''],n)=>{
-    const i=shelfPage*12+n
+  shelf.replaceChildren()
+  const list=inside(shelf,'div','gameList')
+  list.innerHTML=games.map(([name,bg,art,fn,icon=''],i)=>{
     const file=art==='cat'?player:art==='tail'?art+(1-cat):['run','leap','smile'].includes(art)?art+cat:art
     let medal='★'.repeat(saved(i))
     try{if(!medal&&localStorage.getItem('win-'+player+i)) medal='★★★'}catch{}
     const cover=i>=15?funCover(art):i>=12?discoveryCover(art):art==='cup'?cupCover():art==='hide'?hideCover(other):src(file)
     return '<button style="background-image:url('+src(bg)+')" data-game="'+i+'"><img src="'+cover+'" alt=""><i>'+icon+'</i><em>'+medal+'</em><b>'+name+'</b></button>'
   }).join('')
-  shelf.querySelectorAll('button').forEach(el=>el.onclick=()=>start(+el.dataset.game))
-  const tabs=inside(shelf,'div','tabs')
-  function page(n){
-    shelfPage=(n+pages)%pages
-    library()
-    sound.fx('slide')
+  // Anchor the list to a game, since rows change from three to four cards on rotation.
+  const cards=[...list.children]
+  let height,width
+  function remember(card){
+    shelfPosition={index:+card.dataset.game,offset:(card.offsetTop-list.scrollTop)/height}
   }
-  for(let n=-1;n<=pages;n++){
-    const button=inside(tabs,'button','tab')
-    button.textContent=n<0?'‹':n===pages?'›':String(n+1)
-    button.ariaLabel=n<0?'Предыдущие игры':n===pages?'Ещё игры':'Страница '+(n+1)
-    button.disabled=shelfPage===n
-    button.onclick=()=>page(n<0?shelfPage-1:n===pages?shelfPage+1:n)
+  function updateScroll(){
+    if(!height||height!==list.clientHeight||width!==list.clientWidth)return
+    const limit=list.scrollHeight-height
+    const top=clampTo(list.scrollTop,0,limit)
+    shelf.style.setProperty('--progress',pct(100*top/(limit||1)))
+    if(top===0)shelfPosition=null
+    else if(top>=limit-1)shelfPosition={end:true}
+    else remember(cards.find(c=>c.offsetTop+c.offsetHeight>top+height/2)||cards.at(-1))
   }
-  let down
-  shelf.onpointerdown=e=>{down=e.clientX}
-  shelf.onpointerup=e=>{
-    if(down!=null&&Math.abs(e.clientX-down)>60)page(shelfPage+(e.clientX<down?1:-1))
-    down=null
+  function layout(){
+    if(!list.clientHeight||(height===list.clientHeight&&width===list.clientWidth))return
+    height=list.clientHeight;width=list.clientWidth
+    shelf.style.setProperty('--thumb',pct(100*height/list.scrollHeight))
+    if(shelfPosition?.end)list.scrollTop=list.scrollHeight
+    else if(shelfPosition){
+      const card=cards[shelfPosition.index]
+      list.scrollTop=card.offsetTop-shelfPosition.offset*height
+    }else list.scrollTop=0
+    updateScroll()
   }
+  cards.forEach(card=>card.onclick=()=>{
+    remember(card)
+    start(+card.dataset.game)
+  })
+  layout()
+  watchSize(list,layout)
+  list.onscroll=updateScroll
   const album=make('button','albumLink',0,0,'',shelf)
   album.ariaLabel='Комната с наклейками'
   album.innerHTML='<img alt="" src="prop2.webp"><b>Наклейки</b>'
@@ -117,7 +130,6 @@ function saved(i){
 function start(i,step=saved(i),part,automatic=false){
   reset()
   mode=i
-  shelfPage=Math.floor(i/12)
   level=step
   locked=false
   hits=0

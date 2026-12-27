@@ -1,12 +1,3 @@
-#library{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);padding-bottom:max(56px,15vmin)}
-.tabs{position:absolute;bottom:1.6%;left:50%;translate:-50%;display:flex;gap:2vmin}
-#library .tab{height:max(39px,10vmin);aspect-ratio:1;border-radius:50%;background:#fff5cb;color:#883449;font:900 max(22px,6vmin)/1 ui-rounded,sans-serif}
-#library .tab:disabled{background:#128b91;color:white}
-@media(max-aspect-ratio:1){
- #library{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr)}
- #library .tab{height:max(42px,11vmin)}
- #library{padding-bottom:max(64px,17vmin)}
-}
 .fun{isolation:isolate}
 #stage.fun .field{width:100%;height:78%;container-type:size;isolation:isolate;touch-action:none}
 .bit{position:absolute;translate:-50% -50%;pointer-events:none;user-select:none;line-height:1}
@@ -88,10 +79,6 @@
 }
 
 .shard{width:3.4vmin;height:5vmin;background:#17aeca;clip-path:polygon(0 0,100% 20%,70% 100%);animation:wheel .6s linear infinite}
-#library:has([data-game="31"]){grid-template-rows:repeat(2,1fr)}
-@media(max-aspect-ratio:1){
- #library:has([data-game="31"]){grid-template-rows:repeat(3,1fr)}
-}
 .comicCat{display:flex;align-items:center;gap:.45vmin;background:#fff9de;border:.55vmin solid white;border-radius:4vmin;box-shadow:0 .7vmin #843d4b;text-shadow:none;padding:.45vmin 1.4vmin;font-size:min(4.2vw,5.1vh);-webkit-text-stroke:0;rotate:7deg}
 .comicCat img{width:9vmin;height:9vmin;object-fit:contain}
 .showDrag{font-size:10vmin;z-index:7;translate:-25% -13%;filter:drop-shadow(.6vmin .6vmin .2vmin #4e253660)}
