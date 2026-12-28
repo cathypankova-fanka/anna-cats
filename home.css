@@ -14,7 +14,7 @@ main:has(.homeWorld) #sound{display:none}
 .denBtn img,.snapBtn img,.furnishing img,.myThing img,.giftBox img,.storyTile img,.slotTile img,.holeTile img{height:100%;object-fit:contain;min-height:0}
 .denBtn.wallet{aspect-ratio:auto;height:86%}
 .here,.chosen,.denBtn.here{background:#7ae7cd;box-shadow:0 .8vmin #087e86,inset 0 0 0 .45vmin #139489}
-.denBtn:active,.product:active,.furnishing:active,.snapBtn:active,.giftBox:active{scale:.93}
+.denBtn:active,.product:active,.snapBtn:active,.giftBox:active{scale:.93}
 .apartment{position:absolute;inset:var(--nav) 0;overflow:hidden;container-type:size;background:radial-gradient(ellipse at 50% 20%,#fff5b78c,transparent 58%),repeating-linear-gradient(90deg,transparent 0 5vmin,#fff2 5vmin 7vmin),var(--wall)}
 .woodFloor{position:absolute;inset:50% 0 0;border-top:1.9vmin solid #fff4d1;background:repeating-linear-gradient(0deg,#bc684879 0 .5vmin,transparent .5vmin 9vmin),repeating-linear-gradient(100deg,#d5804840 0 .4vmin,transparent .45vmin 38vmin),linear-gradient(#db8654,#ffce8d);box-shadow:0 -1vmin #a95445}
 .carpet{position:absolute;inset:57% 8% 3%;background:radial-gradient(ellipse,#fff3 50%,transparent 51%),var(--rug);border-radius:50%;border:1vmin solid #ffefbf;box-shadow:0 1.5vmin #8b3844,0 2.5vmin 2vmin #853f3666,inset 0 0 0 1.2vmin #fff6}
@@ -27,12 +27,14 @@ main:has(.homeWorld) #sound{display:none}
 .apartment:after{content:'';position:absolute;inset:0;pointer-events:none;transition:background .6s}
 [data-period="2"] .apartment:after{background:linear-gradient(150deg,#ff743933,#f8ac5322)}
 [data-period="3"] .apartment:after{background:radial-gradient(ellipse at 50% 65%,#ffe49944 8%,#24246773 76%),linear-gradient(125deg,#2c1f7055,transparent)}
-[data-period="3"] .place2,[data-period="2"] .place2{filter:drop-shadow(0 0 4vmin #fff789)}
-.furnishing,.myThing,.houseCat,.giftBox,.apartment .snack,.cinema>img{position:absolute;translate:-50% -50%;width:min(25cqw,32cqh);filter:drop-shadow(0 1vmin .5vmin #67264448)}
-.place0{width:min(41cqw,55cqh)}
-.place1{rotate:-5deg}
-.place2{rotate:6deg}
-.goPlay{display:grid;place-items:center;position:absolute;bottom:2%;right:5%;border-radius:50%;font-size:4vmin;width:8vmin;aspect-ratio:1;background:#02968b;color:white;border:.6vmin solid white;box-shadow:0 .7vmin #175e6b;animation:float 2s infinite alternate}
+[data-period="3"] .place2 .roomObject,[data-period="2"] .place2 .roomObject{filter:drop-shadow(0 0 4vmin #fff789)}
+.roomObject,.myThing,.houseCat,.giftBox,.apartment .snack,.cinema>img{position:absolute;translate:-50% -50%;width:min(25cqw,32cqh);filter:drop-shadow(0 1vmin .5vmin #67264448)}
+.furnishing{position:absolute;--span:min(25cqw,32cqh);width:var(--span);margin:calc(var(--span) / -2) 0 0 calc(var(--span) / -2)}
+.roomObject{position:relative;translate:none}
+.place0{--span:min(41cqw,55cqh)}
+.place1 .roomObject{rotate:-5deg}
+.place2 .roomObject{rotate:6deg}
+.goPlay{display:grid;place-items:center;position:absolute;bottom:2%;right:5%;border-radius:50%;font-size:4vmin;width:8vmin;aspect-ratio:1;background:#02968b;color:white;border:.6vmin solid white;box-shadow:0 .7vmin #175e6b}
 .myThing{z-index:1}
 .editing .myThing{outline:.55vmin dashed white;cursor:grab;border-radius:20%}
 .editing .goPlay{display:none}
@@ -153,7 +155,7 @@ main:has(.homeWorld) #sound{display:none}
 .clueRoom{outline:.8vmin dashed #f6754f;animation:jiggle 2.4s infinite}
 @media(orientation:portrait){
  .furnishing{top:41%!important}
- .place1:after,.place2:after{content:'';position:absolute;inset:auto -4% -4%;height:7%;border-radius:1vmin;background:#ffdb91;box-shadow:0 .9vmin #b86956;z-index:-1}
+ .place1:after,.place2:after{content:'';position:absolute;inset:auto -4% -4%;height:7%;border-radius:1vmin;background:#ffdb91;box-shadow:0 .9vmin #b86956;pointer-events:none}
 }
 @media(max-width:355px){.roomNav .wallet{font-size:12px;padding:0 1vmin}}
 

@@ -1,0 +1,73 @@
+/* Room props are separate from the green shortcuts. */
+.apartment:not(.editing) [data-life],.houseCat{cursor:pointer;touch-action:none}
+.apartment .roomObject{display:block;width:100%;aspect-ratio:1;transform-origin:50% 85%}
+.apartment .goPlay{width:clamp(35px,8.5vmin,78px);font-size:max(15px,3.8vmin);z-index:9;line-height:1;padding-left:.6vmin}
+.apartment .goPlay:active{scale:.86}
+.apartment .roomObject:active,.apartment .myThing:active{scale:.94}
+.apartment .houseCat{transform-origin:50% 78%}
+.apartment .houseCat:before,.apartment .roomObject:before{
+  content:'';position:absolute;bottom:-1%;left:10%;width:80%;height:13%;border-radius:50%;
+  background:radial-gradient(ellipse,#4c182843,transparent 71%);z-index:-1;pointer-events:none
+}
+.apartment .roomObject:before{bottom:3%}
+.apartment .houseCat.acting,.apartment .playProp{
+  width:min(calc(var(--size,32) * 1cqw),calc(var(--size,32) * 1.24cqh));
+  position:absolute;translate:-50% -50%;transition:none;z-index:4
+}
+.apartment .houseCat.walking{width:min(calc(var(--size,32) * 1.24cqw),calc(var(--size,32) * 1.43cqh))}
+.apartment .houseCat.acting{z-index:5}
+.apartment .houseCat.vanished{visibility:hidden}
+.apartment .houseCat.gripped{pointer-events:none;z-index:10;--size:26;filter:drop-shadow(0 3vmin 1.2vmin #43143777);animation:dangleCat .6s ease-in-out infinite alternate}
+@keyframes dangleCat{from{rotate:-9deg}to{rotate:9deg}}
+.apartment .dropHere{scale:1.12;filter:drop-shadow(0 0 .65vmin white) drop-shadow(0 0 1.2vmin #ffe13f)}
+.apartment .playingWith{filter:drop-shadow(0 0 1.8vmin #fffca2)}
+.apartment .playProp{pointer-events:none;filter:drop-shadow(0 .8vmin .45vmin #6925474d)}
+.apartment .frontProp,.apartment .tinyBit,.apartment .catchMe{z-index:7}
+.apartment .catchMe{pointer-events:auto;cursor:pointer;min-width:42px;touch-action:none}
+.apartment .tinyBit{min-width:0}
+.apartment .footstep{opacity:.68;z-index:1}
+.apartment .comicWear,.apartment .toothy,.apartment .swatPaw{
+  position:absolute;translate:-50% -50%;left:50%;top:7%;width:58%;pointer-events:none
+}
+.apartment .glassMask{width:110%;top:36%;opacity:.61}
+.apartment .toothy{width:105%;top:35%}
+.apartment .swatPaw{width:40%;top:70%}
+.yarnLoop,.paperCoil{pointer-events:none;position:absolute;left:8%;width:84%;height:13%;border:.55vmin solid #755982;background:linear-gradient(white,#efeaff);border-radius:1.8vmin}
+.yarnLoop{width:min(60cqw,65cqh);height:3.8%;translate:-50% -50%;z-index:7;border:.45vmin solid #55316d;border-radius:4vmin;background:repeating-linear-gradient(40deg,#c883ee 0 1vmin,#9768d8 1vmin 1.4vmin)}
+.apartment .pennants{pointer-events:auto;height:clamp(27px,7vmin,54px);z-index:2}
+.pennants i{transform-origin:50% 0}
+.apartment .pendant{z-index:2;min-width:32px}
+.apartment.dimLamp:after{background:radial-gradient(ellipse at 18% 18%,#fff7aa70,#411d6673)}
+.apartment.dimLamp .pendant{filter:drop-shadow(0 0 2vmin #fffead) drop-shadow(0 0 8vmin gold)}
+.apartment .carpet{box-shadow:0 1.5vmin #8b3844,0 2.5vmin 2vmin #853f3666,inset 0 0 0 1.2vmin #fff6,inset 0 0 0 2.5vmin #74104819}
+.carpet:before{content:'';position:absolute;inset:9% 5%;border-radius:50%;border:.55vmin dashed #fffcda9c}
+.skyWindow:before{content:'';position:absolute;width:26%;height:11%;border-radius:100%;left:65%;top:35%;background:#fff;box-shadow:-2vmin .5vmin white,-1vmin -1vmin white;opacity:.76;animation:denCloud 16s linear infinite alternate}
+[data-period="3"] .skyWindow:before{opacity:.24}
+@keyframes denCloud{to{left:10%}}
+.apartment .town{background:repeating-linear-gradient(90deg,transparent 0 5%,#8a78af 5% 10%),repeating-linear-gradient(#a193cb 0 14%,#fff6a6 14% 20%)}
+.apartment .skyWindow{box-shadow:0 1.2vmin #a05151,0 0 0 .6vmin #aa5858,0 2vmin 6vmin #fffa9a63}
+.apartment .woodFloor{border-top-width:1.2vmin}
+.apartment .mouseGuest{z-index:3}
+@media (orientation:portrait){
+  .apartment .skyWindow{height:30%}
+  .apartment .place0{top:42%!important}
+  .apartment .place1,.apartment .place2{top:36%!important}
+  .apartment .goPlay{bottom:-9%;right:-2%}
+}
+@media (orientation:landscape){
+  .apartment .goPlay{bottom:2%;right:-7%}
+  .apartment .place0 .goPlay{bottom:14%;right:0}
+  .apartment .pennants{height:7%}
+  .apartment .skyWindow{width:30%;height:35%}
+  .apartment .skyOrb{font-size:min(9cqw,14cqh)}
+}
+@media(prefers-reduced-motion:reduce){
+ .apartment *,.apartment *:before{animation:none!important;transition:none!important}
+}
+.apartment .catRide{position:absolute;left:50%;top:109%;width:112%;translate:-50% -23%;z-index:-1}
+.apartment .roomObject.playingWith:is([data-life="fridge"],[data-life="robot"],[data-life="wool"]) img,
+.apartment .myThing.playingWith:is([data-life="robot"],[data-life="wool"],[data-life="mouse"],[data-life="t2"]) img{opacity:.13}
+.catWish{display:grid;place-items:center;position:absolute;translate:-50% -50%;width:clamp(48px,15vmin,110px);height:auto;aspect-ratio:1.1;z-index:6;border-radius:49%;background:#fffff4;border:.7vmin solid #ffbc56;padding:1.3vmin;box-shadow:0 .7vmin .3vmin #70253e44;animation:wishAppear 1.3s both}
+.catWish img{height:100%;object-fit:contain}
+.catWish:before{content:'';position:absolute;top:88%;left:28%;border-radius:50%;background:#fffcf4;box-shadow:-1vmin 2vmin 0 -.5vmin #fffcf4;width:2vmin;aspect-ratio:1}
+@keyframes wishAppear{0%{scale:.1}25%{scale:1.1}45%,100%{scale:1;rotate:4deg}}

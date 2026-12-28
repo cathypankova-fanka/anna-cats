@@ -30,6 +30,7 @@ const den=(()=>{
   const rugs=['#ef6374','#50b7b1','#8c76d3','#ffac30']
   const fresh=()=>({fish:12,owns:['t2','f14','f10'],mashka:{},silly:{},secret:[],room:0,light:0,gifts:0,
     rooms:rooms.map((_,i)=>({wall:i,rug:i,decor:[]}))})
+  let life
   let data=fresh()
   try{const saved=JSON.parse(localStorage.getItem('cat-flat'));if(saved?.rooms?.length===4)data=saved}catch{}
   let world,scene,dock,active,editing,focus,panel,balance,tip,actors,noticeTimer
@@ -121,12 +122,12 @@ const den=(()=>{
     el.ariaLabel=names[name];el.dataset.catName=name
     actors[name]=el
     at(el,x,y);pic(el,name);dress(el,name)
-    let strokes=0,nose=0,last=0,steps=0
+    let strokes=0,nose=0,last=-Infinity
     function touch(e){
       if(editing||e.timeStamp-last<100)return
       const r=el.getBoundingClientRect(),v=(e.clientY-r.y)/r.height
       last=e.timeStamp
-      focus=name;el.rest=performance.now()+5500
+      focus=name
       if(v<.58&&++nose>=3){
         nose=0;instant(name,1);sound.narrate(name==='silly'?40:45)
         move(el,{rotate:['0deg','-13deg','17deg','-22deg','0deg'],scale:[1,.8,1.23,1]},660)
@@ -142,8 +143,7 @@ const den=(()=>{
         confetti(el,'💗')
       }
     }
-    el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);touch(e)}
-    el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId)&&++steps%4===0)touch(e)}
+    life.bindCat(el,name,touch)
     el.onclick=e=>{if(!e.detail){focus=name;instant(name,0);sound.voice('pet',name)}}
     return el
   }
@@ -151,47 +151,10 @@ const den=(()=>{
     const mark=inside(el,'span','heartFloat')
     mark.textContent=text;later(()=>mark.remove(),1000)
   }
-  function go(name,x,y,fast=false){
-    const el=actors[name]
-    if(!el||editing)return
-    x=clampTo(x,19,81)
-    if(y>63&&Math.abs(x-50)<18)x=x<50?29:71
-    const friend=actors[name==='silly'?'mashka':'silly']
-    if(friend&&Math.abs(parseFloat(friend.style.left)-x)<27)x=x<50?77:23
-    instant(name)
-    el.style.transitionDuration=fast?'.72s':'1.9s'
-    el.style.scale=x<parseFloat(el.style.left)?'-1 1':'1'
-    el.classList.add('walking')
-    el.firstChild.src=art('run'+Number(name==='silly'))
-    at(el,x,y)
-    el.rest=performance.now()+(fast?1700:2800)
-    later(()=>{if(el.isConnected&&el.classList.contains('walking'))instant(name,fast?0:2)},fast?740:1900)
-  }
   function period(){
     if(data.light)return data.light
     const hour=new Date().getHours()
     return hour<7||hour>=21?3:hour>=17?2:1
-  }
-  function breathe(){
-    if(!editing&&!panel&&!document.hidden){
-      const night=period()===3
-      if(+world.dataset.period!==period())sky()
-      const name=choose(['silly','mashka']),el=actors[name]
-      if(performance.now()>(el.rest||0)){
-        if(Math.random()<(night?.52:name==='mashka'?.28:.12)){
-          instant(name,0);el.classList.add('sleeping');confetti(el,'💤')
-        }else if(night&&Math.random()<.55){
-          go('silly',82,74,true);go('mashka',18,70,true);sound.fx('run')
-        }else{
-          const target=choose([...scene.querySelectorAll('.myThing')])
-          const x=target?parseFloat(target.style.left):rand(16,84)
-          const neighbor=actors[name==='silly'?'mashka':'silly']
-          go(name,Math.abs(parseFloat(neighbor.style.left)-x)<25?x>50?20:80:x,rand(62,78),name==='silly')
-          if(target)bounce(target)
-        }
-      }
-    }
-    later(breathe,rand(3700,6200))
   }
   function sky(){
     world.dataset.period=period()
@@ -219,10 +182,10 @@ const den=(()=>{
     tip=inside(world,'div','homeTip');tip.hidden=true
     active=data.rooms[data.room]
     draw()
-    later(breathe,4400)
     if(!data.met){data.met=true;save();later(()=>sound.narrate(39),350)}
   }
   function draw(){
+    life?.dispose();life=null
     scene.replaceChildren();dock.replaceChildren();actors={}
     scene.onpointerdown=null
     world.classList.toggle('editing',editing)
@@ -242,12 +205,14 @@ const den=(()=>{
     const gamesHere=rooms[data.room][2]
     if(!editing)quest()
     gamesHere.forEach(([key,id],i)=>{
-      const item=button(scene,key,games[id][0],()=>{
+      const item=make('div','furnishing place'+i,[50,16,84][i],[40,36,36][i],'',scene)
+      const obj=button(item,key,objectNames[key],()=>{},'roomObject')
+      obj.dataset.life=key
+      obj.disabled=editing
+      const play=button(item,null,games[id][0],()=>{
         den.fromRoom=true;start(id)
-      },'furnishing place'+i)
-      item.disabled=editing
-      at(item,[50,16,84][i],[40,36,36][i])
-      inside(item,'span','goPlay').textContent='▶'
+      },'goPlay')
+      play.textContent='▶'
     })
     active.decor.forEach((v,i)=>placed(v,i))
     if(editing){
@@ -259,9 +224,12 @@ const den=(()=>{
       const done=button(dock,null,'Готово',()=>{editing=false;save();draw()})
       done.textContent='✓';done.classList.add('here')
     }else{
+      life=bringToLife({scene,actors,instant,confetti,pic,period,sky,
+        selected:()=>focus,select:name=>focus=name,blocked:()=>!!panel||editing})
       actor('mashka',26,70);actor('silly',74,70)
       const gift=button(scene,'f8','Открыть сюрприз',surprise,'giftBox')
       at(gift,50,78)
+      gift.addEventListener('pointerdown',life.interrupt)
       button(dock,'crown','Магазин и гардероб',shop)
       button(dock,'f0','Обставить комнату',()=>{editing=true;draw();say('Тяни вещи лапкой')})
       button(dock,'camera','Сделать фото',()=>memories.snap(scene))
@@ -277,12 +245,7 @@ const den=(()=>{
       })
       audio.textContent=$('sound').getAttribute('aria-pressed')==='true'?'🔊':'🔇'
       sky()
-      scene.onpointerdown=e=>{
-        if(e.target===scene||e.target.matches('.carpet,.woodFloor')){
-          const r=scene.getBoundingClientRect()
-          go(focus,clampTo((e.clientX-r.left)*100/r.width,16,84),clampTo((e.clientY-r.top)*100/r.height,57,79),true)
-        }
-      }
+      life.begin()
     }
   }
   // The missing mouse leaves a trail from room to room.
@@ -314,14 +277,8 @@ const den=(()=>{
     at(hide,[79,69,90,73][data.room],[12,17,14,9][data.room])
   }
   function placed(v,i){
-    const el=button(scene,v.key,items.find(it=>it[0]===v.key)?.[1],()=>{
-      if(editing)return
-      go(focus,v.x,clampTo(v.y,55,78),true)
-      bounce(el);sound.voice('trill',focus)
-      if(items.some(it=>it[0]===v.key&&it[3]==='toy')){
-        v.x=rand(16,84);v.y=rand(52,80);fly(el,v.x,v.y);save()
-      }
-    },'myThing')
+    const el=button(scene,v.key,items.find(it=>it[0]===v.key)?.[1],()=>{},'myThing')
+    el.dataset.life=v.key
     at(el,v.x,v.y)
     el.style.width='min('+v.w+'%, '+v.w*1.35+'cqh)'
     if(!editing)return
@@ -344,6 +301,7 @@ const den=(()=>{
     world.querySelector('.roomNav').inert=false
   }
   function overlay(title){
+    life?.interrupt()
     closePanel()
     panel=inside(world,'section','shopPanel')
     scene.inert=dock.inert=true
@@ -390,7 +348,10 @@ const den=(()=>{
           save();editing=false;closePanel();draw()
           const snack=pic(scene,key,'snack')
           at(snack,50,45);fly(snack,parseFloat(actors[focus].style.left),68,640)
-          later(()=>{snack.remove();sound.fx('crunch');instant(focus,0);confetti(actors[focus],'💗')},650)
+          later(()=>{
+            if(!snack.isConnected)return
+            snack.remove();sound.fx('crunch');instant(focus,0);confetti(actors[focus],'💗')
+          },650)
         }else if(['hat','eyes','suit'].includes(type)){
           data[focus][type]=equipped?null:key
           save();draw()
@@ -423,14 +384,14 @@ const den=(()=>{
       el.firstChild.src=propURL(gift);bounce(el)
     }else if(type===1){
       el.firstChild.src=art(other,1);bounce(el);sound.narrate(44)
-      go(other,52,62,true)
+      instant(other,1);bounce(actors[other])
     }else{
       sound.narrate(48)
       let count=3;el.disabled=false
       el.onclick=()=>{
         el.style.scale=.8+count*.1;el.firstChild.style.filter='hue-rotate('+count*74+'deg)'
         sound.fx('pop');bounce(el)
-        if(!--count){el.disabled=true;el.firstChild.src=propURL('gold');earn(5);later(draw,1550)}
+        if(!--count){el.disabled=true;el.firstChild.src=propURL('gold');earn(5);later(()=>{if(el.isConnected)draw()},1550)}
       }
       return
     }
