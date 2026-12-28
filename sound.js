@@ -29,7 +29,30 @@ const sound = (() => {
     }
     if(ctx.state!=='running')ctx.resume().catch(()=>{})
   }
+  // Play bundled ElevenLabs clips through the same mute and cancellation path as the cats.
+  const lines=new Map()
+  let speechId=0,talking
+  async function narrate(id){
+    if(!ready()||!Number.isInteger(id))return
+    const ticket=++speechId
+    if(talking){talking.stop();talking=null}
+    try{
+      if(!lines.has(id)){
+        if(lines.size>=8)lines.delete(lines.keys().next().value)
+        lines.set(id,fetch('./voice/'+id+'.mp3').then(r=>r.arrayBuffer()).then(buf=>ctx.decodeAudioData(buf)))
+      }
+      const buffer=await lines.get(id)
+      if(ticket!==speechId||!ready())return
+      const node=ctx.createBufferSource()
+      node.buffer=buffer
+      node.connect(bus)
+      output(node)
+      talking=node
+      node.start()
+    }catch{lines.delete(id)}
+  }
   function reset(){
+    speechId++;talking=null
     generation++
     currentVoice=null
     voiceUntil=0
@@ -177,5 +200,5 @@ const sound = (() => {
     if(enabled){activate();voice('trill')}
   }
   show()
-  return {fx,voice,reaction,reset}
+  return {fx,voice,reaction,reset,narrate}
 })()

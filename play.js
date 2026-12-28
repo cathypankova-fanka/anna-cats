@@ -39,6 +39,7 @@ const rand=(a,b)=>a+Math.random()*(b-a)
 const src=name=>name+'.webp'
 function reset(){
   sound.reset()
+  document.querySelectorAll('.homeWorld,.snapBtn,.cinema,.bonusToast,.visitor').forEach(el=>el.remove())
   clearTimeout(moodTimeout)
   stage.onpointercancel=null
   stage.onpointerdown=stage.onpointermove=stage.onlostpointercapture=stage.onpointerup=null
@@ -57,6 +58,7 @@ let shelfPosition
 function library(){
   reset()
   mode=-1
+  den.fromRoom=false
   cat=Number(player==='silly')
   other=cat?'mashka':'silly'
   $('home').ariaLabel='Выбрать кота'
@@ -65,13 +67,14 @@ function library(){
   const list=inside(shelf,'div','gameList')
   list.innerHTML=games.map(([name,bg,art,fn,icon=''],i)=>{
     const file=art==='cat'?player:art==='tail'?art+(1-cat):['run','leap','smile'].includes(art)?art+cat:art
-    let medal='★'.repeat(saved(i))
+    let medal='★'.repeat(Math.ceil(saved(i)))
     try{if(!medal&&localStorage.getItem('win-'+player+i)) medal='★★★'}catch{}
     const cover=i>=15?funCover(art):i>=12?discoveryCover(art):art==='cup'?cupCover():art==='hide'?hideCover(other):src(file)
     return '<button style="background-image:url('+src(bg)+')" data-game="'+i+'"><img src="'+cover+'" alt=""><i>'+icon+'</i><em>'+medal+'</em><b>'+name+'</b></button>'
   }).join('')
   // Anchor the list to a game, since rows change from three to four cards on rotation.
   const cards=[...list.children]
+  den.banner(list)
   let height,width
   function remember(card){
     shelfPosition={index:+card.dataset.game,offset:(card.offsetTop-list.scrollTop)/height}
@@ -112,6 +115,7 @@ function library(){
   swap.onclick=()=>document.querySelector('[data-cat='+other+']').click()
 }
 $('home').onclick=()=>{
+  if(den.fromRoom&&mode!==-1){den.open();return}
   if(mode!==-1){
     library()
     sound.fx('tap')
@@ -124,8 +128,12 @@ $('home').onclick=()=>{
 }
 let level, hits, goal, locked, mood, moodTimeout
 function saved(i){
+  // Half steps are the two new missions between the original sticker checkpoints.
+  let progress=0
+  try{progress=Number(localStorage.getItem('round-'+player+i))}catch{}
+  if(progress===.5||progress===1.5)return progress
   if(i===6||i===8)return careResume(i).chapter
-  try{return [1,2].includes(+localStorage.getItem('round-'+player+i))?+localStorage.getItem('round-'+player+i):0}catch{return 0}
+  return [1,2].includes(progress)?progress:0
 }
 function start(i,step=saved(i),part,automatic=false){
   reset()
@@ -141,6 +149,7 @@ function start(i,step=saved(i),part,automatic=false){
     sound.voice('pet')
     react(0)
     burst(84,17,'💗')
+    den.hint()
   }
   mood=inside(pet,'img','mood')
   mood.alt=''
@@ -150,9 +159,11 @@ function start(i,step=saved(i),part,automatic=false){
   stage.hidden=false
   if(!automatic)sound.fx('tap')
   meter()
-  if(i===6||i===8)play(part)
+  if(!Number.isInteger(step))extraChapter()
+  else if(i===6||i===8)play(part)
   else if(play===race||play===cups)play(automatic)
   else play()
+  den.duringGame(part)
 }
 function advance(step,part=0){
   locked=true
@@ -184,9 +195,9 @@ function react(kind){
   if(kind!==2)moodTimeout=setTimeout(()=>{if(!locked&&mode!==-1)react(2)},1450)
 }
 function meter(){
-  $('stars').innerHTML=[1,2,3].map(i=>'<span class="'+(i<=level?'won':'')+'">★</span>').join('')+
+  $('stars').innerHTML=[1,2,3].map(i=>'<span class="'+(i<=Math.ceil(level)?'won':'')+'">★</span>').join('')+
     '<div class="track"><div style="width:'+pct(Math.min(100,hits*100/goal))+'"></div></div>'
-  $('stars').ariaLabel='Звёзды '+level+' из 3. Выполнено '+hits+' из '+goal
+  $('stars').ariaLabel='Уровень '+Math.min(5,level*2+1)+' из 5. Выполнено '+hits+' из '+goal
 }
 function hit(){
   if(locked)return true
@@ -200,22 +211,24 @@ function finish(win=true){
   if(locked)return
   locked=true
   session.abort();session=new AbortController()
+  document.querySelector('.visitor')?.remove()
   cancelAnimationFrame(frame)
   stage.inert=true
   react(win?0:1)
   const played=level
   if(win){
     sound.fx('win')
-    if(mode===6||mode===8)saveCare((played+1)%3,0)
-    unlockSticker(mode,played)
-    level++
+    if(mode===6||mode===8)saveCare((Math.floor(played)+1)%3,0)
+    if(Number.isInteger(played))unlockSticker(mode,played)
+    level=played===2?3:played+.5
     meter()
+    den.earn(level===3?5:2)
     try{
-      const resume=level===3?0:Math.max(saved(mode),level)
-      localStorage.setItem('round-'+player+mode,resume)
+      localStorage.setItem('round-'+player+mode,level===3?0:level)
       if(level===3)localStorage.setItem('win-'+player+mode,'1')
     }catch{}
     if(level<3)return advance(level)
+    return later(()=>finale(()=>showResult(true,played)),700)
   }
   later(()=>showResult(win,played),1100)
 }
@@ -237,8 +250,8 @@ function showResult(win,played){
     sticker.innerHTML='<img alt="" src="'+stickerArt(mode*3+played)+'">'
     sticker.onclick=stickerRoom
     const next=make('button','action next',0,0,'✓',prize)
-    next.ariaLabel='Выбрать игру'
-    next.onclick=()=>{library();sound.fx('tap')}
+    next.ariaLabel=den.fromRoom?'Вернуться в дом':'Выбрать игру'
+    next.onclick=()=>{den.fromRoom?den.open():library();sound.fx('tap')}
     if([3,4,7].includes(mode)){
       const close=inside(prize,'button','action keepPlaying')
       close.textContent='×'
