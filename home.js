@@ -182,7 +182,7 @@ const den=(()=>{
     tip=inside(world,'div','homeTip');tip.hidden=true
     active=data.rooms[data.room]
     draw()
-    if(!data.met){data.met=true;save();later(()=>sound.narrate(39),350)}
+    if(!data.met){data.met=true;save();later(()=>{if(!panel)sound.narrate(39)},350)}
   }
   function draw(){
     life?.dispose();life=null
@@ -226,6 +226,8 @@ const den=(()=>{
     }else{
       life=bringToLife({scene,actors,instant,confetti,pic,period,sky,
         selected:()=>focus,select:name=>focus=name,blocked:()=>!!panel||editing})
+      const tv=button(scene,null,'Телевизор — мультики',()=>tvShows(overlay('Мультики')),'television')
+      inside(tv,'img','').src='television.svg'
       actor('mashka',26,70);actor('silly',74,70)
       const gift=button(scene,'f8','Открыть сюрприз',surprise,'giftBox')
       at(gift,50,78)
@@ -274,7 +276,7 @@ const den=(()=>{
       }
       later(()=>el.remove(),720)
     },'mouseGuest')
-    at(hide,[79,69,90,73][data.room],[12,17,14,9][data.room])
+    at(hide,[33,63,38,61][data.room],[12,17,14,9][data.room])
   }
   function placed(v,i){
     const el=button(scene,v.key,items.find(it=>it[0]===v.key)?.[1],()=>{},'myThing')
