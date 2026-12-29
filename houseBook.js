@@ -66,12 +66,15 @@ const houseStories=[
 function makeHandbook({data,save,open,rooms,button,pic,overlay,closePanel,earn,play}){
  const tabs=['Комнаты','Истории','Секреты','Проказы']
  data.chapters??={}
- function book(page){
+ function book(page,delivery){
    if(page===4){maze();return}
-   const panel=overlay(tabs[page]+(page===2?' '+data.found.length+'/'+discoveries.length:''))
+   const panel=overlay(delivery?'Куда отнести?':tabs[page]+(page===2?' '+data.found.length+'/'+discoveries.length:''))
    panel.classList.add('handbook')
    const nav=inside(panel,'div','bookTabs')
-   ;['mapHouse','diary','star','balloon'].forEach((key,i)=>{
+   if(delivery){
+     nav.classList.add('parcelRoute')
+     pic(nav,delivery.key);inside(nav,'span','').textContent='→';pic(nav,'mapHouse')
+   }else ['mapHouse','diary','star','balloon'].forEach((key,i)=>{
      const tab=button(nav,key,tabs[i],()=>book(i),'bookTab')
      inside(tab,'span','').textContent=tabs[i]
      tab.classList.toggle('chosen',page===i)
@@ -87,7 +90,7 @@ function makeHandbook({data,save,open,rooms,button,pic,overlay,closePanel,earn,p
      return card
    }
    if(page===0)rooms.forEach(([name,key,items],i)=>{
-     const card=tile(i,name,key,()=>{data.room=i;save();open()},data.room===i)
+     const card=tile(i,name,key,()=>{if(delivery){delivery.send(i);return}data.room=i;save();open()},data.room===i)
      pic(card,items[1][0],'leftToy');pic(card,items[2][0],'rightToy')
    })
    if(page===1)houseStories.forEach(([name,key,steps],i)=>{

@@ -1,9 +1,10 @@
-function housePlay({scene,actors,selected,active,data,save,earn,period,instant,pic,confetti,point,pos,
+function housePlay({scene,actors,open,say,handbook,selected,active,data,save,earn,period,instant,pic,confetti,point,pos,
   animate,after,extra,prop,bits,bob,shake,arc,dash,face,paw,wear,ride,chase,hide,bubbles,catchable,
   clear,interrupt,schedule,show,partner}){
- let pointer,hold,last,recipe,lastEvent=-1,lastTalk=-9000
+ let hold,last,recipe,lastEvent=-1,lastTalk=-9000
  const turn={mashka:0,silly:0}
- const loose=[],eyes=new Map()
+ const eyes=new Map()
+ const carry=houseCarry({scene,data,save,open,say,handbook,active,pic,point,selected,show,interrupt,combine,arc,bob,shake})
  const a=actors
  const both=['mashka','silly']
  function speak(index,first=0,reply=true){
@@ -12,8 +13,7 @@ function housePlay({scene,actors,selected,active,data,save,earn,period,instant,p
    sound.narrate(id+first,reply?()=>{if(active())sound.narrate(id+1-first)}:null)
  }
  function reset(){
-   pointer?.copy?.classList.remove('lifted')
-   pointer=null;recipe=null
+   carry.reset();recipe=null
    clearTimeout(hold)
    scene.querySelectorAll('.sniff,.eager,.stretchy,.spooked').forEach(el=>el.classList.remove('sniff','eager','stretchy','spooked'))
    scene.querySelectorAll('.loose').forEach(el=>el.classList.remove('dropHere'))
@@ -27,6 +27,16 @@ function housePlay({scene,actors,selected,active,data,save,earn,period,instant,p
    const jump=()=>{sound.fx('jump');dash(name,u,47,660,17,23)}
    const spray=k=>{sound.fx('pop');bits(k,u,35,12);face(other,1,'!')}
    switch(key){
+     case 'box':hide(name,other,'f6',x,y);break
+     case 'fish':case 'cookie':
+       sound.fx('crunch');bits(key,x,y,6);face(name,0,'♥');paw(other,x);break
+     case 'mouse':chase(name,other,key,x,y);break
+     case 'fan':case 'balloon':case 'flower':case 'paw':case 'star':
+       spray(key==='fan'?'t4':key);dash(name,u,54,660,20,24)
+       after(760,()=>{wear(other,key==='fan'?'t4':key);face(other,1,'!')});break
+     case 'mirror':case 'crown':
+       wear(name,key==='mirror'?'glasses':'crown');paw(other,x);face(name,0,'✨');break
+     case 'cucumber':dash(name,75,56,810,39);face(other,1,'?!');sound.fx('jump');break
      case 'hamper':ride(name,other,key,x,y);break
      case 'hanger':case 'sock':
        for(let j=0;j<6;j++)after(j*280,()=>{
@@ -198,7 +208,7 @@ function housePlay({scene,actors,selected,active,data,save,earn,period,instant,p
    after(ms,clear);schedule(ms+1500)
  }
  function event(i){
-   interrupt();lastEvent=i;scene.dataset.act='event'+i
+   carry.dismiss();interrupt();lastEvent=i;scene.dataset.act='event'+i
    const key=mishaps[i][1]
    if(i===1||i===2||i===4||i===8)speak(15)
    else if(i===9)speak(1,1)
@@ -249,7 +259,12 @@ function housePlay({scene,actors,selected,active,data,save,earn,period,instant,p
    interrupt()
    const {result:k,act}=discoveries[i]
    scene.dataset.act='discovery'+i
-   if(!data.found.includes(i)){data.found.push(i);earn(3)}
+   if(!data.found.includes(i)){
+     data.found.push(i);earn(3)
+     const prize=extra(inside(scene,'div','newSecret'))
+     pic(prize,k);inside(prize,'span','').textContent=discoveries[i].title
+     pic(prize,'star');after(2750,()=>prize.remove())
+   }
    sound.fx('win');bits('star',50,40)
    const obj=prop(k,50,45,26,'frontProp')
    if(act==='ride'){obj.remove();ride(selected(),partner(selected()),k,50,44)}
@@ -297,7 +312,7 @@ function housePlay({scene,actors,selected,active,data,save,earn,period,instant,p
    finish(4400)
  }
  function mix(i){
-   interrupt();clearTimeout(hold)
+   carry.dismiss();interrupt();clearTimeout(hold)
    recipe=i
    const keys=discoveries[i].keys
    const tray=extra(inside(scene,'div','combineTray'))
@@ -336,71 +351,6 @@ function housePlay({scene,actors,selected,active,data,save,earn,period,instant,p
      item.onclick=e=>{if(!e.detail)join()}
    })
  }
- function keyOf(el){return el.dataset.life||el.dataset.catName}
- function attach(item){
-   let suppress=false
-   const tap=item.onclick
-   item.onclick=e=>{if(suppress&&e.detail){suppress=false;return}tap(e)}
-   item.onpointerdown=e=>{
-     if(!e.isPrimary||!active())return
-     suppress=false
-     pointer={item,x:e.clientX,y:e.clientY,t:e.timeStamp}
-     item.setPointerCapture(e.pointerId)
-   }
-   item.onpointermove=e=>{
-     if(pointer?.item!==item||!item.hasPointerCapture(e.pointerId))return
-     if(!suppress&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<10)return
-     if(!suppress){
-       suppress=true
-       const old=pointer
-       interrupt();pointer=old
-       if(item.classList.contains('loose'))pointer.copy=item
-       else{
-         const copy=inside(scene,'button','loose')
-         const k=keyOf(item);copy.dataset.life=k;pic(copy,k)
-         copy.ariaLabel=item.ariaLabel
-         copy.onclick=()=>show(k,copy,selected())
-         attach(copy);loose.push(copy)
-         if(loose.length>9)loose.shift().remove()
-         pointer.copy=copy
-       }
-       pointer.copy.classList.add('lifted')
-       sound.fx('jump')
-     }
-     const [x,y]=point(e);at(pointer.copy,x,y)
-     pointer.vx=(e.clientX-pointer.x)/Math.max(1,e.timeStamp-pointer.t)
-     pointer.vy=(e.clientY-pointer.y)/Math.max(1,e.timeStamp-pointer.t)
-     pointer.x=e.clientX;pointer.y=e.clientY;pointer.t=e.timeStamp
-   }
-   item.onpointerup=e=>{
-     if(pointer?.item!==item)return
-     const {copy,vx,vy,t}=pointer;pointer=null
-     if(!copy)return
-     const hits=document.elementsFromPoint(e.clientX,e.clientY)
-     if(hits.some(n=>n.closest('.giftBox'))){copy.remove();sound.fx('pop');return}
-     const target=hits.map(n=>n.closest('.roomObject,.myThing,.loose,.houseCat')).find(n=>n&&n!==copy&&n!==item)
-     copy.classList.remove('lifted')
-     if(target){
-       const pair=[keyOf(item),keyOf(target)].sort().join(' ')
-       let id=discoveries.findIndex(d=>d.keys.slice().sort().join(' ')===pair)
-       // The little house also serves as a cardboard box in free play.
-       if(pair==='f6 robot')id=0
-       if(pair==='f14 f6'||pair==='f14 mashka'||pair==='f14 silly'){
-         copy.remove()
-         mix(pair==='f14 f6'?6:7)
-         return
-       }
-       if(id>=0){copy.remove();if(target.matches('.loose'))target.remove();combine(id);return}
-       if(target.dataset.catName){copy.remove();show(keyOf(item),item,target.dataset.catName);return}
-     }
-     const [x,y]=target?pos(target):point(e)
-     const force=!target&&e.timeStamp-t<105
-     const u=clampTo(x+(force?vx*19:0),10,90),v=clampTo(y+(target?-10:force?vy*12:0),10,89)
-     arc(copy,u,v,520,force?16:4,force?350:0);sound.fx('bounce')
-     if(motion)copy.animate({scale:['1','1','1.24 .76','1']},650)
-   }
-   item.onpointercancel=()=>{pointer?.copy?.classList.remove('lifted');pointer=null}
- }
  function look(e){
    if(e.buttons&&last&&Math.hypot(e.clientX-last.x,e.clientY-last.y)>10)clearTimeout(hold)
    if(!active()||!motion||scene.dataset.act||recipe!=null)return
@@ -416,7 +366,7 @@ function housePlay({scene,actors,selected,active,data,save,earn,period,instant,p
    }
  }
  function begin(){
-   for(const obj of scene.querySelectorAll('.myThing,.roomObject'))attach(obj)
+   carry.begin()
    scene.onpointermove=look
    scene.onpointerdown=e=>{
      if(!e.isPrimary||!active())return
@@ -459,5 +409,5 @@ function housePlay({scene,actors,selected,active,data,save,earn,period,instant,p
      for(let i=0;i<7;i++)pic(decor,k)
    }
  }
- return {perform,automatic,dialogue,reset,event,mix,begin,busy:()=>!!pointer||recipe!=null}
+ return {perform,automatic,dialogue,reset,event,mix,begin,dispose:carry.dispose,dismiss:carry.dismiss,catDrop:carry.catDrop,busy:()=>carry.busy()||recipe!=null}
 }

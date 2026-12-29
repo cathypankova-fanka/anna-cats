@@ -176,7 +176,7 @@ const den=(()=>{
     world.querySelector('.dayDial').textContent=['🕒','☀️','🌇','🌙'][data.light]
     world.querySelector('.skyOrb').textContent=['','☀️','🌤️','🌙'][period()]
   }
-  function open(){
+  function open(delivery){
     reset();mode=-2;den.fromRoom=false;locked=false
     $('game').hidden=true
     focus=player;editing=false;panel=null
@@ -187,9 +187,10 @@ const den=(()=>{
     back.textContent='☰'
     rooms.slice(0,4).forEach(([name,key],i)=>{
       const el=button(nav,key,name,()=>{data.room=i;save();open()})
+      el.dataset.destination=i
       el.classList.toggle('here',i===data.room)
     })
-    button(nav,'mapHouse','Все комнаты',()=>handbook(0),'denBtn allRooms')
+    button(nav,'mapHouse','Все комнаты',()=>handbook(0),'denBtn allRooms').dataset.destination='map'
     const money=button(nav,'gold','Магазин',shop,'denBtn wallet')
     balance=inside(money,'span','')
     balance.textContent=data.fish
@@ -198,6 +199,11 @@ const den=(()=>{
     tip=inside(world,'div','homeTip');tip.hidden=true
     active=data.rooms[data.room]
     draw()
+    if(delivery?.key){
+      const arrival=[...scene.querySelectorAll('.myThing,.loose')].find(el=>el.cargo===delivery)
+      if(arrival&&motion)arrival.animate({transform:['scale(.5) rotate(-23deg)','scale(1.2) rotate(9deg)','none'],
+        filter:['drop-shadow(0 0 3vmin gold)','drop-shadow(0 0 2vmin white)','none']},{duration:790})
+    }
     if(!data.met){data.met=true;save();later(()=>{if(!panel)sound.narrate(39)},350)}
   }
   function draw(){
@@ -244,7 +250,7 @@ const den=(()=>{
       const done=button(dock,null,'Готово',()=>{editing=false;save();draw()})
       done.textContent='✓';done.classList.add('here')
     }else{
-      life=bringToLife({scene,actors,data,save,earn,instant,confetti,pic,period,sky,
+      life=bringToLife({scene,actors,open,say,handbook,data,save,earn,instant,confetti,pic,period,sky,
         selected:()=>focus,select:name=>focus=name,blocked:()=>!!panel||editing})
       const tv=button(scene,null,'Телевизор — мультики',()=>tvShows(overlay('Мультики')),'television')
       inside(tv,'img','').src='television.svg'
@@ -302,7 +308,7 @@ const den=(()=>{
   }
   function placed(v,i){
     const el=button(scene,v.key,items.find(it=>it[0]===v.key)?.[1],()=>{},'myThing')
-    el.dataset.life=v.key
+    el.dataset.life=v.key;el.cargo=v
     at(el,v.x,v.y)
     el.style.width='min('+v.w+'%, '+v.w*1.35+'cqh)'
     if(!editing)return

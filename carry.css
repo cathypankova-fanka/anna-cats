@@ -1,0 +1,33 @@
+.roomDock:has(.backpack){gap:min(1.35vmin,1.3%)}
+.roomDock:has(.backpack) .denBtn{width:min(11.4vmin,11.1%,95px)}
+.roomDock .backpack{position:relative;background:#ffdd6b;box-shadow:0 .8vmin #ca713e}
+.roomDock .backpack[aria-expanded=true]{background:#71e4cd;box-shadow:0 .8vmin #167d77}
+.packCount{position:absolute;top:-19%;right:-17%;background:#df4357;color:white;line-height:1.28;min-width:1.5em;border-radius:50%;border:2px solid white;font-size:clamp(12px,3.8vmin,28px)}
+.carryTray{position:absolute;display:flex;align-items:stretch;left:50%;translate:-50%;bottom:2%;z-index:15;gap:1.8vmin;width:min(96cqw,114vmin,820px);pointer-events:auto}
+.carryTray[hidden]{display:none}
+.packSlots,.findShelf{display:grid;grid-template-columns:repeat(4,1fr);gap:1vmin;padding:1.25vmin;background:#1a9c92;border:.7vmin solid #fff9ce;box-shadow:0 .75vmin #16556a,0 1.4vmin 2vmin #5b2b4652;border-radius:4vmin;flex:4 1 0;align-items:center}
+.findShelf{grid-template-columns:repeat(2,1fr);background:#ffa542;box-shadow:0 .75vmin #a75337,0 1.4vmin 2vmin #5b2b4652;flex:2 1 0}
+.carryTray button,.emptyPocket{aspect-ratio:1;min-width:0;width:100%;display:grid;place-items:center;position:relative;border-radius:30%;touch-action:none}
+.carryTray button{background:linear-gradient(#fffdf1,#ffe7b5);box-shadow:inset 0 -.8vmin #f2c07d;cursor:grab}
+.carryTray button img{position:absolute;inset:5%;width:90%;height:88%;object-fit:contain;filter:drop-shadow(0 .4vmin #65355042)}
+.emptyPocket{background:#005e70a8;border:.45vmin dashed #b6ffff;padding:18%;opacity:.64;object-fit:contain}
+.findShelf:before{content:'';position:absolute;top:-1.3vmin;right:13%;border-radius:1vmin;border:.4vmin solid #fff0bf;width:7%;height:1.7vmin;background:#db7442;z-index:-1}
+.findShelf button:after{content:'+';position:absolute;right:-3%;bottom:-4%;background:#35b67e;border:1px solid white;border-radius:50%;font:bold clamp(12px,3.6vmin,30px)/1 sans-serif;color:white;width:1em}
+.hauling .carryTray.folded{opacity:0;pointer-events:none}
+.hauling .carryTray.folded *{pointer-events:none}
+.hauling .roomNav [data-destination],.hauling .backpack{outline:.55vmin dashed #da6c2f;outline-offset:.25vmin}
+.haulGhost{position:absolute;z-index:22;translate:-50% -70%;pointer-events:none;width:clamp(48px,17vmin,126px);height:clamp(48px,17vmin,126px);object-fit:contain;filter:drop-shadow(0 1.5vmin .7vmin #57233080);rotate:-9deg}
+.inTransit{opacity:.42}
+.homeWorld .carryFocus{filter:drop-shadow(0 0 .45vmin white) drop-shadow(0 0 1.45vmin #fff485);scale:1.09}
+.homeWorld [data-destination].carryFocus,.homeWorld .backpack.carryFocus{background:#72f9ae;outline:3px solid white}
+.parcelRoute img{height:86%;width:auto;max-width:28%;object-fit:contain}
+.parcelRoute span{font-size:7vmin;margin:0 2vmin}
+.apartment .waitingToy{z-index:8;filter:drop-shadow(0 0 1.6vmin #fff191)}
+.almostThere{position:absolute;pointer-events:none;top:-9%;right:-9%;width:clamp(41px,13vmin,108px);height:clamp(34px,10vmin,88px);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 .7vmin #b6682e;background:#fffadd;border:.6vmin solid #ffbc4c;color:#008979;font-size:clamp(17px,5vmin,43px);animation:plusOne .85s infinite alternate ease-in-out}
+.almostThere img{width:53%;height:100%;object-fit:contain}
+@keyframes plusOne{to{translate:0 -10%;scale:1.07}}
+.newSecret{position:absolute;top:3%;z-index:15;left:50%;translate:-50%;display:flex;align-items:center;justify-content:center;gap:1vmin;padding:1vmin 2vmin;border-radius:6vmin;border:.65vmin solid white;background:#ffed93;box-shadow:0 .8vmin #bf6d3d;pointer-events:none;font-size:clamp(13px,3.9vmin,32px);max-width:96%;width:max-content;animation:secretIn .36s ease-out}
+.newSecret img{width:10vmin;height:10vmin;object-fit:contain}
+@keyframes secretIn{from{transform:translateY(-120%) rotate(-12deg)}70%{transform:translateY(12%)}}
+@media (orientation:landscape){.carryTray{width:min(89cqw,102vmin,740px)}}
+@media (max-width:359px){.roomDock:has(.backpack){gap:1%}.roomDock:has(.backpack) .denBtn{width:11.35%}}
