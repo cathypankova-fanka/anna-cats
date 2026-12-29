@@ -32,7 +32,14 @@ const sound = (() => {
   // Play bundled ElevenLabs clips through the same mute and cancellation path as the cats.
   const lines=new Map()
   let speechId=0,talking
-  async function narrate(id){
+  // Recording offsets in seconds. Line numbers >= 51 alternate Mashka and Silly.
+  const cues=[
+    [0,2.163,3.839,6.483,8.175,9.995,13.055,14.635,16.199,18.811,20.463,22.743,24.423,26.503,28.079,29.455,30.88],
+    [0,1.115,2.411,4.099,5.711,7.983,9.451,11.447,13.599,15.675,17.055,19.679,21.395,22.627,24.315,26.155,28.24]
+  ]
+  async function narrate(id,done){
+    const who=(id-51)%2,n=Math.floor((id-51)/2)
+    if(n>=0)id=49+who
     if(!ready()||!Number.isInteger(id))return
     const ticket=++speechId
     if(talking){talking.stop();talking=null}
@@ -48,7 +55,12 @@ const sound = (() => {
       node.connect(bus)
       output(node)
       talking=node
-      node.start()
+      if(done)node.onended=()=>{
+        playing.delete(node)
+        if(ticket===speechId&&ready())done()
+      }
+      if(n>=0)node.start(0,cues[who][n],cues[who][n+1]-cues[who][n])
+      else node.start()
     }catch{lines.delete(id)}
   }
   function reset(){

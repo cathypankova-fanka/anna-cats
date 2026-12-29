@@ -24,15 +24,22 @@ const den=(()=>{
     ['Гостиная','couch',[['couch',4],['f6',2],['robot',15]]],
     ['Кухня','fridge',[['fridge',5],['oven',31],['jar',11]]],
     ['Спальня','bed',[['bed',1],['lamp',13],['wool',26]]],
-    ['Ванная','tub',[['tub',6],['brush',8],['roll',17]]]
+    ['Ванная','tub',[['tub',6],['brush',8],['roll',17]]],
+    ...wings.map(([label,center,left,right])=>[label,center,[[center],[left],[right]]])
   ]
   const walls=['#ffc591','#8adace','#cbb8fb','#88d8f3','#ffabc5','#f8e696']
   const rugs=['#ef6374','#50b7b1','#8c76d3','#ffac30']
   const fresh=()=>({fish:12,owns:['t2','f14','f10'],mashka:{},silly:{},secret:[],room:0,light:0,gifts:0,
-    rooms:rooms.map((_,i)=>({wall:i,rug:i,decor:[]}))})
+    rooms:rooms.map((_,i)=>({wall:i%walls.length,rug:i%rugs.length,decor:[]}))})
   let life
   let data=fresh()
-  try{const saved=JSON.parse(localStorage.getItem('cat-flat'));if(saved?.rooms?.length===4)data=saved}catch{}
+  try{const saved=JSON.parse(localStorage.getItem('cat-flat'));if(saved?.rooms?.length>=4){
+      data={...data,...saved,rooms:data.rooms.map((room,i)=>saved.rooms[i]||room)}
+      if(!data.rooms[data.room])data.room=0
+    }}catch{}
+  data.found??=[]
+  data.finished??=[]
+  const handbook=makeHandbook({data,save,open,rooms,button,pic,overlay,closePanel,earn,play:()=>{if(editing){editing=false;draw()}return life}})
   let world,scene,dock,active,editing,focus,panel,balance,tip,actors,noticeTimer
   function save(){
     try{localStorage.setItem('cat-flat',JSON.stringify(data))}catch{say('Не удалось сохранить')}
@@ -128,12 +135,20 @@ const den=(()=>{
       const r=el.getBoundingClientRect(),v=(e.clientY-r.y)/r.height
       last=e.timeStamp
       focus=name
-      if(v<.58&&++nose>=3){
+      const u=(e.clientX-r.left)/r.width
+      if(v<.28){
+        instant(name,1);sound.fx('rustle')
+        move(el.firstChild,{rotate:['0deg',u<.5?'-14deg':'14deg','0deg']},340)
+      }else if(v>.5&&v<.65){
+        instant(name,0);sound.voice('purr',name)
+        move(el,{scale:['1','0.9 1.16','1']},860)
+        if(++strokes%3===0&&name==='mashka')sound.narrate(71)
+      }else if(v<.51&&(Math.abs(u-.5)<.1||++nose>=3)){
         nose=0;instant(name,1);sound.narrate(name==='silly'?40:45)
         move(el,{rotate:['0deg','-13deg','17deg','-22deg','0deg'],scale:[1,.8,1.23,1]},660)
         confetti(el,'💦')
-      }else if(v>=.58&&++strokes>=4){
-        strokes=0;instant(name,0);sound.narrate(name==='silly'?46:41);bounce(el)
+      }else if(v>=.65&&++strokes>=2){
+        strokes=0;instant(name,0);sound.narrate(name==='silly'?choose([46,72]):41);bounce(el)
         for(const side of ['left','right']){
           const paw=pic(el,'paw','hug '+side)
           later(()=>paw.remove(),1250)
@@ -170,10 +185,11 @@ const den=(()=>{
     const nav=inside(world,'div','roomNav')
     const back=button(nav,null,'Все игры',library)
     back.textContent='☰'
-    rooms.forEach(([name,key],i)=>{
+    rooms.slice(0,4).forEach(([name,key],i)=>{
       const el=button(nav,key,name,()=>{data.room=i;save();open()})
       el.classList.toggle('here',i===data.room)
     })
+    button(nav,'mapHouse','Все комнаты',()=>handbook(0),'denBtn allRooms')
     const money=button(nav,'gold','Магазин',shop,'denBtn wallet')
     balance=inside(money,'span','')
     balance.textContent=data.fish
@@ -193,6 +209,9 @@ const den=(()=>{
     scene.style.setProperty('--wall',walls[active.wall])
     scene.style.setProperty('--rug',rugs[active.rug])
     world.dataset.room=data.room
+    const wing=wings[data.room-4]
+    if(wing)scene.style.setProperty('--wall',active.painted?walls[active.wall]:wing[4])
+    scene.classList.toggle('annex',!!wing)
     const braid=inside(scene,'div','pennants')
     for(let i=0;i<13;i++)inside(braid,'i','').style.background=['#f65e64','#fff09c','#50c5bb','#bb8bdd'][i%4]
     const glow=inside(scene,'div','pendant')
@@ -203,12 +222,13 @@ const den=(()=>{
     inside(scene,'div','woodFloor')
     inside(scene,'div','carpet')
     const gamesHere=rooms[data.room][2]
-    if(!editing)quest()
+    if(!editing&&data.room<4)quest()
     gamesHere.forEach(([key,id],i)=>{
       const item=make('div','furnishing place'+i,[50,16,84][i],[40,36,36][i],'',scene)
       const obj=button(item,key,objectNames[key],()=>{},'roomObject')
       obj.dataset.life=key
       obj.disabled=editing
+      if(id===undefined)return
       const play=button(item,null,games[id][0],()=>{
         den.fromRoom=true;start(id)
       },'goPlay')
@@ -216,7 +236,7 @@ const den=(()=>{
     })
     active.decor.forEach((v,i)=>placed(v,i))
     if(editing){
-      const paint=button(dock,null,'Поменять обои',()=>{active.wall=(active.wall+1)%walls.length;save();draw()})
+      const paint=button(dock,null,'Поменять обои',()=>{active.painted=true;active.wall=(active.wall+1)%walls.length;save();draw()})
       paint.textContent='🎨'
       const rug=button(dock,null,'Поменять ковёр',()=>{active.rug=(active.rug+1)%rugs.length;save();draw()})
       rug.style.background=rugs[active.rug];rug.textContent='◉'
@@ -224,10 +244,11 @@ const den=(()=>{
       const done=button(dock,null,'Готово',()=>{editing=false;save();draw()})
       done.textContent='✓';done.classList.add('here')
     }else{
-      life=bringToLife({scene,actors,instant,confetti,pic,period,sky,
+      life=bringToLife({scene,actors,data,save,earn,instant,confetti,pic,period,sky,
         selected:()=>focus,select:name=>focus=name,blocked:()=>!!panel||editing})
       const tv=button(scene,null,'Телевизор — мультики',()=>tvShows(overlay('Мультики')),'television')
       inside(tv,'img','').src='television.svg'
+      if(data.room===10)button(scene,'labyrinth','Лабиринт',()=>handbook(4),'mazeDoor')
       actor('mashka',26,70);actor('silly',74,70)
       const gift=button(scene,'f8','Открыть сюрприз',surprise,'giftBox')
       at(gift,50,78)
@@ -246,6 +267,7 @@ const den=(()=>{
         el.textContent=$('sound').getAttribute('aria-pressed')==='true'?'🔊':'🔇'
       })
       audio.textContent=$('sound').getAttribute('aria-pressed')==='true'?'🔊':'🔇'
+      button(dock,'diary','Истории, секреты и проказы',()=>handbook(1),'denBtn journal')
       sky()
       life.begin()
     }
@@ -298,6 +320,7 @@ const den=(()=>{
     remove.onpointerdown=e=>e.stopPropagation()
   }
   function closePanel(){
+    if(panel)sound.reset()
     panel?.remove();panel=null
     scene.inert=dock.inert=false
     world.querySelector('.roomNav').inert=false

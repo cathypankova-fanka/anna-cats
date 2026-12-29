@@ -3,7 +3,7 @@ const drawings=new Map()
 function svg(view,body,css=''){
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" stroke="#42243a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><style>${css}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>${body}</svg>`)
 }
-function puppet(id,pose='sit',emotion=2){
+function puppet(id,pose='sit',emotion=2,dx=0,dy=0){
   const silver=!!id
   const fur=silver?'#aab7ca':'#fb942f', dark=silver?'#626482':'#bd4b27', light=silver?'#fff9f4':'#ffdf9a'
   const iris=silver?'#ffc248':'#8fc943', side=pose==='run'
@@ -11,7 +11,7 @@ function puppet(id,pose='sit',emotion=2){
   const half=s=>`<g transform="translate(120 0) scale(${s} 1)">
     <g class="ear"><path fill="${fur}" d="M24 62Q43 30 74 13L78 3 81 20 89 9 83 29Q88 54 72 88Z"/><path fill="#ff9e99" stroke-width="2" d="M43 57L73 29 69 73Z"/><path fill="${light}" stroke="none" d="M49 73L61 48 62 62 72 54 66 77Z"/></g></g>`
   const eye=s=>`<g transform="translate(${120+s*31} 94) rotate(${s*5})">
-    ${emotion===0?'<path fill="none" stroke-width="7" d="M-20 4Q0 -21 20 4"/>':`<g class="blink"><ellipse fill="white" rx="25" ry="${emotion===1?30:25}"/><circle fill="${iris}" cx="${side?7:-s*4}" r="18" stroke-width="2"/><circle fill="#281933" cx="${side?8:-s*4}" r="${emotion===1?15:11}" stroke="none"/><circle cx="-5" cy="-8" r="6" fill="white" stroke="none"/></g>`}
+    ${emotion===0?'<path fill="none" stroke-width="7" d="M-20 4Q0 -21 20 4"/>':`<g class="blink"><ellipse fill="white" rx="25" ry="${emotion===1?30:25}"/><g transform="translate(${dx} ${dy})"><circle fill="${iris}" cx="${side?7:-s*4}" r="18" stroke-width="2"/><circle fill="#281933" cx="${side?8:-s*4}" r="${emotion===1?15:dx||dy?13:11}" stroke="none"/><circle cx="-5" cy="-8" r="6" fill="white" stroke="none"/></g></g>`}
     <path d="M-16 -32Q-4 -39 10 -32" transform="rotate(${emotion===1?15*s:-16*s})" fill="none" stroke-width="5"/></g>`
   const grin=pose==='smile'
   const mouth=grin?`<path fill="#762644" d="M63 129 Q119 144 177 129Q174 184 120 183Q69 183 63 129"/><path fill="white" d="M64 129Q120 139 176 129L171 149Q120 160 69 149ZM78 162Q120 170 162 162Q154 182 120 182Q86 182 78 162Z"/><path stroke-width="2" d="M95 134v18m25-17v18m25-19v18m-44 15v11m19-11v13m19-13v11"/>`:emotion===1?'<ellipse cx="120" cy="142" rx="12" ry="15" fill="#792341"/>':emotion===0?'<path fill="#892547" d="M96 130Q120 139 144 130Q142 165 120 165Q98 164 96 130Z"/><ellipse cx="120" cy="155" rx="14" ry="10" fill="#ff8597" stroke-width="2"/>':'<path d="M97 127Q106 140 120 127Q136 140 146 124" fill="none"/>'
@@ -22,7 +22,7 @@ function puppet(id,pose='sit',emotion=2){
   ${eye(-1)+eye(1)}
   <path fill="#ff8488" d="M108 116Q120 110 132 116Q120 137 108 116Z"/>
   ${mouth}
-  <path stroke-width="2.5" fill="none" d="M76 124L9 112M75 132L5 140M164 124L231 112M165 132L235 140"/>
+  <path class="whiskers" stroke-width="2.5" fill="none" d="M76 124L9 112M75 132L5 140M164 124L231 112M165 132L235 140"/>
   <path stroke="#ff8679" stroke-width="6" d="M57 116l8 2m110 0 8-2"/></g>`
   const tail=`<g class="tail"><path fill="${fur}" d="M85 241Q-8 269 17 166Q21 144 10 119L27 127 31 110Q76 140 56 189Q43 223 85 214Z"/><path fill="${dark}" stroke="none" d="M18 168L60 148 60 162ZM16 185L56 173 51 187Z"/></g>`
   const sitting=`${tail}<ellipse cx="122" cy="203" rx="70" ry="54" fill="${fur}"/><path fill="${light}" d="M63 158Q120 127 178 158L155 206 146 194 119 224 94 195 88 206Z"/>${paw(90,198,0)+paw(151,198,1)+head}`
@@ -32,6 +32,8 @@ function puppet(id,pose='sit',emotion=2){
   .head{transform-origin:120px 159px;animation:nod ${side?'.28':'2.3'}s ease-in-out infinite alternate}
   .tail{transform-origin:77px 225px;animation:wag .84s ease-in-out infinite alternate}
   .leg{transform-origin:0 0;animation:kick ${side?'.19':'1.4'}s ease-in-out infinite alternate}.l1{animation-direction:alternate-reverse}
+  .whiskers{transform-origin:120px 125px;animation:tickle 1.7s ease-in-out infinite alternate}.head>g:nth-child(2) .ear{animation-delay:-.36s}
+  @keyframes tickle{to{transform:scale(1.03,.82) rotate(2deg)}}
   @keyframes blink{0%,91%,98%,100%{transform:scaleY(1)}95%{transform:scaleY(.04)}}
   @keyframes ear{0%,78%,100%{transform:rotate(0)}84%{transform:rotate(15deg)}91%{transform:rotate(-8deg)}}
   @keyframes nod{to{transform:${grin?'translateY(1px)':emotion===1?'translateY(-9px) rotate(7deg)':'rotate(-3deg) translateY(3px)'}}}

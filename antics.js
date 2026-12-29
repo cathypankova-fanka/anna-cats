@@ -16,7 +16,7 @@ Object.assign(propInk,{
   quiltRoll:'<path fill="#8f87e7" d="M8 29Q49 12 92 29L97 84Q52 96 3 84Z"/><path stroke="#fdd679" fill="none" d="M8 46H92M6 69H94M27 27L24 86M51 24V87M74 25L79 88"/><path fill="#fff1d9" d="M8 17Q48 8 92 17L94 35Q49 27 6 35Z"/>'
 })
 
-function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,select,blocked}){
+function bringToLife({scene,actors,data,save,earn,instant,confetti,pic,period,sky,selected,select,blocked}){
   const signal=session.signal
   const partner=name=>name==='silly'?'mashka':'silly'
   const timers=new Set(),animations=new Set(),extras=new Set()
@@ -24,6 +24,9 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
   const lead=selected()
   const deck=[]
   const active=()=>!disposed&&scene.isConnected&&!blocked()&&!document.hidden
+  const plus=housePlay({scene,actors,selected,active,data,save,earn,period,instant,pic,confetti,point,pos,
+    animate,after,extra,prop,bits,bob,shake,arc,dash,face,paw,wear,ride,chase,hide,bubbles,catchable,
+    clear,interrupt,schedule,show,partner})
   function after(ms,fn){
     const t=setTimeout(()=>{timers.delete(t);if(active())fn()},ms)
     timers.add(t)
@@ -40,6 +43,7 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
   }
   // An input can take over at any moment. Never finish a trick in a different room.
   function clear(){
+    plus.reset()
     timers.forEach(t=>clearTimeout(t));timers.clear()
     animations.forEach(a=>a.cancel());animations.clear()
     extras.forEach(el=>el.remove());extras.clear()
@@ -62,7 +66,9 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
     schedule(4700)
   }
   function dispose(){
-    disposed=true;clearTimeout(idle);clear();scene.onclick=null
+    disposed=true;clearTimeout(idle);clear();scene.onclick=scene.onpointerdown=scene.onpointermove=scene.onpointercancel=scene.onpointerup=null
+    scene.removeEventListener('pointerdown',arm,true)
+    scene.removeEventListener('click',swallow,true)
     signal.removeEventListener('abort',dispose)
     document.removeEventListener('visibilitychange',visibility)
   }
@@ -145,11 +151,19 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
     animate(hand,{left:['50%',pct(50+side*56),'50%'],top:['75%','45%','75%'],rotate:['0deg',side*40+'deg','0deg']},530)
     after(530,()=>hand.remove())
   }
+  // The target vanishes on contact. Consume that gesture's click even if WebKit
+  // dispatches it to the newly exposed furniture under the finger.
+  let popped=false
+  const arm=()=>{popped=false}
+  const swallow=e=>{if(popped&&e.detail){popped=false;e.preventDefault();e.stopImmediatePropagation()}}
+  scene.addEventListener('pointerdown',arm,true)
+  scene.addEventListener('click',swallow,true)
   function catchable(p,noise,fn){
     p.classList.add('catchMe')
     p.onpointerdown=e=>{
       if(!e.isPrimary||drag||!active())return
-      e.preventDefault() // Suppress a second tap on the object behind a popped bubble.
+      popped=true
+      e.preventDefault()
       e.stopPropagation()
       const [x,y]=pos(p)
       p.remove();sound.fx(noise);bits('star',x,y,4)
@@ -160,18 +174,20 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
     const vehicle=prop(key,x,y,24)
     const start=actors[name].home[0],end=100-start
     const rider=actors[name]
-    dash(name,start,54,550,13,23)
-    arc(vehicle,start,54+Math.min(1.24,scene.clientWidth/scene.clientHeight)*16,550,0)
+    const lane=scene.clientWidth<scene.clientHeight*.8?61:54
+    dash(name,start,lane,550,13,23)
+    arc(vehicle,start,lane+Math.min(1.24,scene.clientWidth/scene.clientHeight)*16,550,0)
     after(580,()=>{
       sound.fx('motor')
       vehicle.remove()
-      const platform=extra(pic(rider,'robot','catRide'))
-      arc(rider,end,54,1300,0)
+      const platform=extra(pic(rider,key,'catRide'))
+      if(key!=='robot')platform.style.translate='-50% '+(key==='ship'?'-64%':'-41%')
+      arc(rider,end,lane,1300,0)
       dash(other,100-end,76,1050,5)
       after(1310,()=>{
         const [u,v]=pos(platform)
         platform.remove()
-        const base=prop('robot',u,v,24)
+        const base=prop(key,u,v,24)
         sound.fx('slip');dash(name,50,54,570,25)
         arc(base,50,70,820,5,-360)
       })
@@ -403,6 +419,7 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
       if(key!=='floor')bob(el)
     }
     if(!auto)sound.fx('tap')
+    plus.dialogue(key,auto)
     switch(key){
       case 'fridge':case 'oven':case 'jar':foodRaid(name,other,key,x,y);break
       case 'robot':ride(name,other,key,x,y);break
@@ -505,6 +522,7 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
         after(1510,()=>{sound.narrate(40);shake(actors.silly)})
         after(2680,()=>{bits('fluff',...pos(actors.silly));face('mashka',1,'!');sound.fx('rush')})
         break
+      default:plus.perform(key,name,other,x,y,el)
     }
     if(!auto&&key!=='floor')sound.voice('trill',name)
     const end=key==='floor'?1900:3400
@@ -519,13 +537,14 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
   }
 
   function improvise(){
-    if(!active()||drag){schedule(1500);return}
+    if(!active()||drag||plus.busy()){schedule(1500);return}
     if(+scene.parentNode.dataset.period!==period())sky()
     // Alternate room-specific pranks with duet scenes and things the child has added.
     const room=[...scene.querySelectorAll('.roomObject')]
     const added=[...scene.querySelectorAll('.myThing')].filter(el=>el.dataset.life!==lastItem)
     const turn=cycles++%4
     const hero=turn===0||turn===3?lead:partner(lead)
+    if(plus.automatic(cycles-1,hero))return
     if(turn===1||turn===3){
       const bag=['highFive','sneeze','carpet','window','flags',...(period()===3?['nap','carpet']:['t2','mouse'])]
       const key=choose(bag.filter(k=>k!==previous))
@@ -583,6 +602,9 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
         el.classList.add('acting','gripped')
         instant(name,1);sound.fx('jump')
       }
+      drag.path=(drag.path||0)+Math.hypot(e.clientX-(drag.px??drag.x),e.clientY-(drag.py??drag.y))
+      drag.px=e.clientX;drag.py=e.clientY
+      el.classList.toggle('stretchy',e.clientY<drag.y-36)
       const [x,y]=point(e)
       at(el,clampTo(x,10,90),clampTo(y-6,13,87))
       const target=below(e)
@@ -592,16 +614,17 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
     }
     el.onpointerup=e=>{
       if(drag?.id!==e.pointerId)return
-      const {moved,stroke}=drag
+      const {moved,stroke,path=0,x,y}=drag
       drag=null
       if(moved){
+        if(path>230&&path>Math.hypot(e.clientX-x,e.clientY-y)*2.6){show('dizzy',null,name,[50,50]);return}
         const target=below(e)
         if(target?.matches('.giftBox,.mouseGuest')){interrupt();target.click()}
         else if(target)show(target.dataset.life,target,name)
         else{
           const friend=actors[partner(name)].getBoundingClientRect()
           if(e.clientX>=friend.left&&e.clientX<=friend.right&&e.clientY>=friend.top&&e.clientY<=friend.bottom)
-            show('highFive',null,name,[50,50])
+            show(e.clientY<friend.top+friend.height*.44?'tower':'highFive',null,name,[50,50])
           else show('floor',null,name,point(e))
         }
       }else if(!stroke)touch(e)
@@ -627,7 +650,8 @@ function bringToLife({scene,actors,instant,confetti,pic,period,sky,selected,sele
       }
     })
     scene.onclick=e=>{if(e.target===scene)show('wall',null,selected(),point(e))}
+    plus.begin()
     schedule(2000)
   }
-  return {begin,bindCat,dispose,interrupt}
+  return {begin,bindCat,dispose,interrupt,event:plus.event,mix:plus.mix}
 }
