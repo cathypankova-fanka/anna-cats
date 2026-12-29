@@ -13,6 +13,12 @@ const toyLabels={box:'Коробка',f14:'Подушка',cookie:'Печень�
  mouse:'Мышка',t2:'Мячик',star:'Звезда'}
 const toyName=key=>toyLabels[key]||objectNames[key]||'Игрушка'
 
+function freeFloorSpot(dest){
+   const items=[...dest.decor,...(dest.loose||[])].filter(v=>!v.hideout&&Number.isFinite(v.x))
+   const places=[[50,60],[10,87],[90,87],[38,86],[63,86],[10,54],[90,54],[35,18],[62,21]]
+   return places.find(([x,y])=>items.every(v=>Math.hypot(v.x-x,v.y-y)>14))||[rand(25,75),rand(55,88)]
+ }
+
 function houseCarry({scene,data,save,open,say,handbook,active,pic,point,selected,show,interrupt,combine,arc,bob,shake}){
  const home=scene.parentNode,room=data.rooms[data.room]
  const pack=data.pack??=[]
@@ -46,7 +52,7 @@ function houseCarry({scene,data,save,open,say,handbook,active,pic,point,selected
      if(el.cargo)el.ownerList=room.decor
      bind(el)
    }
-   for(const item of floor)makeToy(scene,item,'loose',floor)
+   for(const item of floor)if(!item.hideout)makeToy(scene,item,'loose',floor)
    for(const key of roomFinds[data.room])makeToy(shelf,{key},'shelfToy')
    drawPack();expand(false)
    packBtn.onclick=()=>{
@@ -84,13 +90,9 @@ function houseCarry({scene,data,save,open,say,handbook,active,pic,point,selected
      return
    }
    const item=itemFor(el)
+   delete item.houseToy
    forget();detach(el);pack.push(item);drawPack();save()
    expand(true);bob(packBtn);sound.fx('clink')
- }
- function freeSpot(dest){
-   const items=[...dest.decor,...(dest.loose||[])]
-   const places=[[50,60],[10,87],[90,87],[38,86],[63,86],[10,54],[90,54],[35,18],[62,21]]
-   return places.find(([x,y])=>items.every(v=>Math.hypot(v.x-x,v.y-y)>14))||[rand(25,75),rand(55,88)]
  }
  function deposit(el,dest,xy){
    const item=itemFor(el)
@@ -98,8 +100,9 @@ function houseCarry({scene,data,save,open,say,handbook,active,pic,point,selected
    if(list!==el.ownerList&&list.length>=16){
      sound.fx('knock');shake(packBtn);say('В комнате тесно! Освободи место');return
    }
+   delete item.houseToy
    forget();detach(el)
-   const [x,y]=xy||freeSpot(dest)
+   const [x,y]=xy||freeFloorSpot(dest)
    item.x=clampTo(x,10,90);item.y=clampTo(y,12,89)
    list.push(item)
    return item
@@ -200,6 +203,7 @@ function houseCarry({scene,data,save,open,say,handbook,active,pic,point,selected
    el.onclick=e=>{
      if(moved&&e.detail)return
      if(!active())return
+     if(el.uncover){el.uncover();return}
      if(partial?.target===el)forget()
      click(e)
    }
@@ -258,7 +262,50 @@ function houseCarry({scene,data,save,open,say,handbook,active,pic,point,selected
    }
    el.onlostpointercapture=el.onpointercancel=e=>{if(drag?.id===e.pointerId&&drag.el===el)reset()}
  }
+ // A prank is a single move between loose lists. The toy is never removed
+ // from its source during animation or while the child is carrying it.
+ function stash(el,spare,key,index,hideout){
+   const dest=data.rooms[index]
+   if(!dest||drag||partial||toyTrail(data)||index===data.room)return false
+   const list=dest.loose??=[]
+   if(list.length>=16)return false
+   if(el&&(!el.isConnected||el.ownerList!==floor||!floor.includes(el.cargo)))return false
+   const item=el?.cargo||spare||{key,houseToy:true}
+   if(el)detach(el)
+   if(spare){
+     const owner=data.rooms.find(r=>r.loose?.includes(spare))
+     if(!owner||!spare.houseToy)return false
+     owner.loose.splice(owner.loose.indexOf(spare),1)
+   }
+   list.push(Object.assign(item,{hideout}))
+   data.broughtDecoy=false
+   data.lastTaken=key
+   if(item.houseToy)data.toyIndex=(data.toyIndex||0)+1
+   save()
+   return true
+ }
+ function bringDecoy(key,from,spare){
+   if(data.broughtDecoy||floor.length>=16||!toyTrail(data)||drag||partial)return
+   if(spare){
+     const owner=data.rooms[from].loose
+     if(!owner?.includes(spare)||!spare.houseToy||spare.hideout)return
+     owner.splice(owner.indexOf(spare),1)
+   }
+   const [x,y]=freeFloorSpot(room)
+   const item=Object.assign(spare||{key,houseToy:true},{x,y})
+   floor.push(item);data.broughtDecoy=true
+   save()
+   return makeToy(scene,item,'loose',floor)
+ }
+ function unhide(item){
+   if(!floor.includes(item)||!item.hideout)return
+   const [x,y]=freeFloorSpot(room)
+   delete item.hideout
+   Object.assign(item,{x,y})
+   save()
+   return makeToy(scene,item,'loose',floor)
+ }
  function dismiss(){forget();expand(false)}
  function dispose(){reset();forget();tray.remove();packBtn.remove()}
- return {begin,reset,dispose,dismiss,catDrop,busy:()=>!!drag||!tray.hidden||!!partial}
+ return {begin,reset,dispose,dismiss,stash,bringDecoy,unhide,catDrop,busy:()=>!!drag||!tray.hidden||!!partial}
 }

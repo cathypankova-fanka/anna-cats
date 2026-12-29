@@ -16,7 +16,7 @@ Object.assign(propInk,{
   quiltRoll:'<path fill="#8f87e7" d="M8 29Q49 12 92 29L97 84Q52 96 3 84Z"/><path stroke="#fdd679" fill="none" d="M8 46H92M6 69H94M27 27L24 86M51 24V87M74 25L79 88"/><path fill="#fff1d9" d="M8 17Q48 8 92 17L94 35Q49 27 6 35Z"/>'
 })
 
-function bringToLife({scene,actors,open,say,handbook,data,save,earn,instant,confetti,pic,period,sky,selected,select,blocked}){
+function bringToLife({scene,actors,rooms,open,say,handbook,data,save,earn,instant,confetti,pic,period,sky,selected,select,blocked}){
   const signal=session.signal
   const partner=name=>name==='silly'?'mashka':'silly'
   const timers=new Set(),animations=new Set(),extras=new Set()
@@ -24,7 +24,7 @@ function bringToLife({scene,actors,open,say,handbook,data,save,earn,instant,conf
   const lead=selected()
   const deck=[]
   const active=()=>!disposed&&scene.isConnected&&!blocked()&&!document.hidden
-  const plus=housePlay({scene,actors,open,say,handbook,selected,active,data,save,earn,period,instant,pic,confetti,point,pos,
+  const plus=housePlay({scene,actors,rooms,open,say,handbook,selected,active,data,save,earn,period,instant,pic,confetti,point,pos,
     animate,after,extra,prop,bits,bob,shake,arc,dash,face,paw,wear,ride,chase,hide,bubbles,catchable,
     clear,interrupt,schedule,show,partner})
   function after(ms,fn){
@@ -651,8 +651,8 @@ function bringToLife({scene,actors,open,say,handbook,data,save,earn,instant,conf
       }
     })
     scene.onclick=e=>{if(e.target===scene)show('wall',null,selected(),point(e))}
-    plus.begin()
     schedule(2000)
+    plus.begin()
   }
-  return {begin,bindCat,dispose,interrupt,event:plus.event,mix:plus.mix}
+  return {begin,bindCat,dispose,interrupt,event:plus.event,mix:plus.mix,pursuit:plus.pursuit}
 }

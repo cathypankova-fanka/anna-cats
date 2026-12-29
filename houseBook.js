@@ -89,9 +89,11 @@ function makeHandbook({data,save,open,rooms,button,pic,overlay,closePanel,earn,p
      if(won)pic(card,'star','wonStar')
      return card
    }
+   const trail=toyTrail(data)
    if(page===0)rooms.forEach(([name,key,items],i)=>{
      const card=tile(i,name,key,()=>{if(delivery){delivery.send(i);return}data.room=i;save();open()},data.room===i)
      pic(card,items[1][0],'leftToy');pic(card,items[2][0],'rightToy')
+     if(trail?.room===i)pic(card,'paw','mapTrack')
    })
    if(page===1)houseStories.forEach(([name,key,steps],i)=>{
      const card=tile(i,name,key,()=>story(i),data.finished.includes(i))
@@ -105,7 +107,12 @@ function makeHandbook({data,save,open,rooms,button,pic,overlay,closePanel,earn,p
      const guide=inside(card,'span','recipe')
      keys.forEach((key,k)=>{if(k)inside(guide,'b','').textContent='+';pic(guide,key)})
    })
-   if(page===3)mishaps.forEach(([name,key],i)=>tile(i,name,key,()=>{closePanel();play().event(i)}))
+   if(page===3){
+     const card=tile('trail',trail?'По следам!':'Кто стащил?',trail?.item.key||'wool',()=>{closePanel();play().pursuit()})
+     pic(card,'mashka','leftToy');pic(card,'silly','rightToy')
+     pic(card,'paw','mapTrack')
+     mishaps.forEach(([name,key],i)=>tile(i,name,key,()=>{closePanel();play().event(i)}))
+   }
  }
  function story(id){
    const [label,cover,steps]=houseStories[id]

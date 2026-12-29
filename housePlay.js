@@ -1,10 +1,13 @@
-function housePlay({scene,actors,open,say,handbook,selected,active,data,save,earn,period,instant,pic,confetti,point,pos,
+function housePlay({scene,actors,rooms,open,say,handbook,selected,active,data,save,earn,period,instant,pic,confetti,point,pos,
   animate,after,extra,prop,bits,bob,shake,arc,dash,face,paw,wear,ride,chase,hide,bubbles,catchable,
   clear,interrupt,schedule,show,partner}){
  let hold,last,recipe,lastEvent=-1,lastTalk=-9000
  const turn={mashka:0,silly:0}
  const eyes=new Map()
  const carry=houseCarry({scene,data,save,open,say,handbook,active,pic,point,selected,show,interrupt,combine,arc,bob,shake})
+ const thieves=catThieves({scene,actors,rooms,data,save,open,carry,earn,pic,active,extra,after,
+   schedule,interrupt,clear,animate,prop,pos,arc,bob,shake,face,paw,wear,dash,bits,partner,instant,
+   confetti,catchable,speak})
  const a=actors
  const both=['mashka','silly']
  function speak(index,first=0,reply=true){
@@ -13,7 +16,7 @@ function housePlay({scene,actors,open,say,handbook,selected,active,data,save,ear
    sound.narrate(id+first,reply?()=>{if(active())sound.narrate(id+1-first)}:null)
  }
  function reset(){
-   carry.reset();recipe=null
+   thieves.reset();carry.reset();recipe=null
    clearTimeout(hold)
    scene.querySelectorAll('.sniff,.eager,.stretchy,.spooked').forEach(el=>el.classList.remove('sniff','eager','stretchy','spooked'))
    scene.querySelectorAll('.loose').forEach(el=>el.classList.remove('dropHere'))
@@ -190,6 +193,7 @@ function housePlay({scene,actors,open,say,handbook,selected,active,data,save,ear
    else if(['ghost','jar','planet'].includes(key))speak(15)
  }
  function automatic(n,who){
+   if(thieves.automatic(n))return true
    if(n%7===5){event(choose(mishaps.map((_,i)=>i).filter(i=>i!==lastEvent)));return true}
    if(n%7===3){
      show('prank',null,Math.floor(n/7)%2?'silly':'mashka',[50,50],true)
@@ -366,7 +370,7 @@ function housePlay({scene,actors,open,say,handbook,selected,active,data,save,ear
    }
  }
  function begin(){
-   carry.begin()
+   carry.begin();thieves.begin()
    scene.onpointermove=look
    scene.onpointerdown=e=>{
      if(!e.isPrimary||!active())return
@@ -409,5 +413,5 @@ function housePlay({scene,actors,open,say,handbook,selected,active,data,save,ear
      for(let i=0;i<7;i++)pic(decor,k)
    }
  }
- return {perform,automatic,dialogue,reset,event,mix,begin,dispose:carry.dispose,dismiss:carry.dismiss,catDrop:carry.catDrop,busy:()=>carry.busy()||recipe!=null}
+ return {perform,automatic,dialogue,reset,event,mix,begin,pursuit:thieves.play,dispose(){thieves.dispose();carry.dispose()},dismiss:carry.dismiss,catDrop:carry.catDrop,busy:()=>carry.busy()||recipe!=null}
 }

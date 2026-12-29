@@ -250,7 +250,7 @@ const den=(()=>{
       const done=button(dock,null,'Готово',()=>{editing=false;save();draw()})
       done.textContent='✓';done.classList.add('here')
     }else{
-      life=bringToLife({scene,actors,open,say,handbook,data,save,earn,instant,confetti,pic,period,sky,
+      life=bringToLife({scene,actors,rooms,open,say,handbook,data,save,earn,instant,confetti,pic,period,sky,
         selected:()=>focus,select:name=>focus=name,blocked:()=>!!panel||editing})
       const tv=button(scene,null,'Телевизор — мультики',()=>tvShows(overlay('Мультики')),'television')
       inside(tv,'img','').src='television.svg'
@@ -344,13 +344,17 @@ const den=(()=>{
     button(header,null,'Закрыть',closePanel,'denBtn closePanel').textContent='×'
     return panel
   }
+  function addDecor(key,type){
+    const [x,y]=freeFloorSpot(active)
+    active.decor.push({key,x,y,w:type?14:23})
+  }
   function inventory(){
     const list=inside(overlay('Кладовка'),'div','wares')
     for(const [key,name,,type] of items){
       if(type&&type!=='toy'||!data.owns.includes(key))continue
       button(list,key,name,()=>{
         if(active.decor.length>=16){say('Убери одну вещь');return}
-        active.decor.push({key,x:rand(34,66),y:rand(44,63),w:type?14:23})
+        addDecor(key,type)
         save();closePanel();draw()
       },'product')
     }
@@ -391,7 +395,7 @@ const den=(()=>{
           if(!equipped)sound.voice('trill',focus)
         }else{
           if(active.decor.length<16){
-            active.decor.push({key,x:rand(31,69),y:rand(45,63),w:type?14:23})
+            addDecor(key,type)
             editing=true;save();closePanel();draw();say('Тяни вещь лапкой')
           }else{save();say('Вещь в кладовке');shop()}
         }
